@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# python cache & reference PDFs
+__pycache__/
+*.pyc
+*.pdf

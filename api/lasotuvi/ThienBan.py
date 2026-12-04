@@ -10,7 +10,7 @@ from lasotuvi.Lich_HND import jdFromDate
 
 class lapThienBan(object):
     def __init__(self, nn, tt, nnnn, gioSinh, gioiTinh, ten, diaBan,
-                 duongLich=True, timeZone=7):
+                 duongLich=True, timeZone=7, school="dau_so"):
         super(lapThienBan, self).__init__()
         self.gioiTinh = 1 if gioiTinh == 1 else -1
         self.namNu = "Nam" if gioiTinh == 1 else "Nữ"
@@ -58,15 +58,16 @@ class lapThienBan(object):
         else:
             self.amDuongMenh = "Âm dương nghịch lý"
 
-        cuc = timCuc(diaBan.cungMenh, self.canNam)
-        self.hanhCuc = nguHanh(cuc)['id']
-        self.tenCuc = nguHanh(cuc)['tenCuc']
+        cuc = timCuc(diaBan.cungMenh, self.canNam, school=school)
+        cucInfo = nguHanh(cuc, school=school)
+        self.hanhCuc = cucInfo['id']
+        self.tenCuc = cucInfo['tenCuc']
 
         self.menhChu = diaChi[self.chiNam]['menhChu']
         self.thanChu = diaChi[self.chiNam]['thanChu']
 
-        self.menh = nguHanhNapAm(self.chiNam, self.canNam)
-        menhId = nguHanh(self.menh)['id']
+        self.menh = nguHanhNapAm(self.chiNam, self.canNam, school=school)
+        menhId = nguHanh(self.menh, school=school)['id']
         menhCuc = sinhKhac(menhId, self.hanhCuc)
         if menhCuc == 1:
             self.sinhKhac = "Bản Mệnh sinh Cục"
@@ -79,4 +80,4 @@ class lapThienBan(object):
         else:
             self.sinhKhac = "Cục hòa Bản Mệnh"
 
-        self.banMenh = nguHanhNapAm(self.chiNam, self.canNam, True)
+        self.banMenh = nguHanhNapAm(self.chiNam, self.canNam, True, school=school)

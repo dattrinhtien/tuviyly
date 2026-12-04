@@ -3,6 +3,8 @@
 (c) 2016 doanguyen <dungnv2410@gmail.com>.
 """
 
+import datetime
+import math
 from lasotuvi.Lich_HND import S2L, L2S, jdFromDate
 
 
@@ -305,17 +307,15 @@ def ngayThangNamCanChi(nn, tt, nnnn, duongLich=True, timeZone=7):
     return [canThang, canNamSinh, chiNam]
 
 
-def nguHanh(tenHanh):
+def nguHanh(tenHanh, school="dau_so"):
     """
     Args:
         tenHanh (string): Tên Hành trong ngũ hành, Kim hoặc K, Moc hoặc M,
         Thuy hoặc T, Hoa hoặc H, Tho hoặc O
+        school (string): "dau_so" hoặc "lac_viet"
 
     Returns:
         Dictionary: ID của Hành, tên đầy đủ của Hành, số Cục của Hành
-
-    Raises:
-        Exception: Description
     """
     if tenHanh in ["Kim", "K"]:
         return {"id": 1, "tenHanh": "Kim", "cuc": 4, "tenCuc": "Kim tứ Cục",
@@ -324,9 +324,15 @@ def nguHanh(tenHanh):
         return {"id": 2, "tenHanh": "Mộc", "cuc": 3, "tenCuc": "Mộc tam Cục",
                 "css": "hanhMoc"}
     elif tenHanh == "Thuy" or tenHanh == "T":
+        if school == "lac_viet":
+            return {"id": 3, "tenHanh": "Thủy", "cuc": 6, "tenCuc": "Thủy lục Cục",
+                    "css": "hanhThuy"}
         return {"id": 3, "tenHanh": "Thủy", "cuc": 2, "tenCuc": "Thủy nhị Cục",
                 "css": "hanhThuy"}
     elif tenHanh == "Hoa" or tenHanh == "H":
+        if school == "lac_viet":
+            return {"id": 4, "tenHanh": "Hỏa", "cuc": 2, "tenCuc": "Hỏa nhị Cục",
+                    "css": "hanhHoa"}
         return {"id": 4, "tenHanh": "Hỏa", "cuc": 6, "tenCuc": "Hỏa lục Cục",
                 "css": "hanhHoa"}
     elif tenHanh == "Tho" or tenHanh == "O":
@@ -358,62 +364,76 @@ def sinhKhac(hanh1, hanh2):
     return matranSinhKhac[hanh1][hanh2]
 
 
-def nguHanhNapAm(diaChi, thienCan, xuatBanMenh=False):
+def nguHanhNapAm(diaChi, thienCan, xuatBanMenh=False, school="dau_so"):
     """Sử dụng Ngũ Hành nạp âm để tính Hành của năm.
-
-    Args:
-        diaChi (integer): Số thứ tự của địa chi (Tý=1, Sửu=2,...)
-        thienCan (integer): Số thứ tự của thiên can (Giáp=1, Ất=2,...)
-
-    Returns:
-        Trả về chữ viết tắt Hành của năm (K, T, H, O, M)
+    - school="dau_so": Lục Thập Hoa Giáp truyền thống
+    - school="lac_viet": Lạc Thư Hoa Giáp (hoán đổi 12 cặp Thủy <-> Hỏa)
     """
     banMenh = {
         "K1": "HẢI TRUNG KIM",
         "T1": "GIÁNG HẠ THỦY",
         "H1": "TÍCH LỊCH HỎA",
         "O1": "BÍCH THƯỢNG THỔ",
-        "M1": "TANG ÐỐ MỘC",
-        "T2": "ÐẠI KHÊ THỦY",
+        "M1": "TANG ĐỐ MỘC",
+        "T2": "ĐẠI KHÊ THỦY",
         "H2": "LƯ TRUNG HỎA",
-        "O2": "THÀNH ÐẦU THỔ",
-        "M2": "TÒNG BÁ MỘC",
+        "O2": "THÀNH ĐẦU THỔ",
+        "M2": "TÙNG BÁCH MỘC",
         "K2": "KIM BẠCH KIM",
-        "H3": "PHÚ ÐĂNG HỎA",
+        "H3": "PHÚC ĐĂNG HỎA" if school == "lac_viet" else "PHÚ ĐĂNG HỎA",
         "O3": "SA TRUNG THỔ",
-        "M3": "ÐẠI LÂM MỘC",
+        "M3": "ĐẠI LÂM MỘC",
         "K3": "BẠCH LẠP KIM",
         "T3": "TRƯỜNG LƯU THỦY",
         "K4": "SA TRUNG KIM",
         "T4": "THIÊN HÀ THỦY",
         "H4": "THIÊN THƯỢNG HỎA",
-        "O4": "LỘ BÀN THỔ",
+        "O4": "LỘ BÀNG THỔ",
         "M4": "DƯƠNG LIỄU MỘC",
-        "T5": "TRUYỀN TRUNG THỦY",
+        "T5": "TUYỀN TRUNG THỦY",
         "H5": "SƠN HẠ HỎA",
-        "O5": "ÐẠI TRẠCH THỔ",
+        "O5": "ĐẠI DỊCH THỔ" if school == "lac_viet" else "ĐẠI TRẠCH THỔ",
         "M5": "THẠCH LỰU MỘC",
         "K5": "KIẾM PHONG KIM",
-        "H6": "SƠN ÐẦU HỎA",
+        "H6": "SƠN ĐẦU HỎA",
         "O6": "ỐC THƯỢNG THỔ",
-        "M6": "BÌNH ÐỊA MỘC",
-        "K6": "XOA XUYẾN KIM",
-        "T6": "ÐẠI HẢI THỦY"}
-    matranNapAm = [
-        [0, "G", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "N", "Q"],
-        [1, "K1", False, "T1", False, "H1", False, "O1", False, "M1", False],
-        [2, False, "K1", False, "T1", False, "H1", False, "O1", False, "M1"],
-        [3, "T2", False, "H2", False, "O2", False, "M2", False, "K2", False],
-        [4, False, "T2", False, "H2", False, "O2", False, "M2", False, "K2"],
-        [5, "H3", False, "O3", False, "M3", False, "K3", False, "T3", False],
-        [6, False, "H3", False, "O3", False, "M3", False, "K3", False, "T3"],
-        [7, "K4", False, "T4", False, "H4", False, "O4", False, "M4", False],
-        [8, False, "K4", False, "T4", False, "H4", False, "O4", False, "M4"],
-        [9, "T5", False, "H5", False, "O5", False, "M5", False, "K5", False],
-        [10, False, "T5", False, "H5", False, "O5", False, "M5", False, "K5"],
-        [11, "H6", False, "O6", False, "M6", False, "K6", False, "T6", False],
-        [12, False, "H6", False, "O6", False, "M6", False, "K6", False, "T6"]
-    ]
+        "M6": "BÌNH ĐỊA MỘC",
+        "K6": "THOA XUYẾN KIM" if school == "lac_viet" else "XOA XUYẾN KIM",
+        "T6": "ĐẠI HẢI THỦY"
+    }
+    if school == "lac_viet":
+        # Bảng Ngũ Hành Nạp Âm của Lạc Thư Hoa Giáp (đổi 12 cặp Thủy <-> Hỏa)
+        matranNapAm = [
+            [0, "G", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "N", "Q"],
+            [1, "K1", False, "H2", False, "T3", False, "O1", False, "M1", False],
+            [2, False, "K1", False, "H2", False, "T3", False, "O1", False, "M1"],
+            [3, "H3", False, "T1", False, "O2", False, "M2", False, "K2", False],
+            [4, False, "H3", False, "T1", False, "O2", False, "M2", False, "K2"],
+            [5, "T2", False, "O3", False, "M3", False, "K3", False, "H1", False],
+            [6, False, "T2", False, "O3", False, "M3", False, "K3", False, "H1"],
+            [7, "K4", False, "H5", False, "T6", False, "O4", False, "M4", False],
+            [8, False, "K4", False, "H5", False, "T6", False, "O4", False, "M4"],
+            [9, "H6", False, "T4", False, "O5", False, "M5", False, "K5", False],
+            [10, False, "H6", False, "T4", False, "O5", False, "M5", False, "K5"],
+            [11, "T5", False, "O6", False, "M6", False, "K6", False, "H4", False],
+            [12, False, "T5", False, "O6", False, "M6", False, "K6", False, "H4"]
+        ]
+    else:
+        matranNapAm = [
+            [0, "G", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "N", "Q"],
+            [1, "K1", False, "T1", False, "H1", False, "O1", False, "M1", False],
+            [2, False, "K1", False, "T1", False, "H1", False, "O1", False, "M1"],
+            [3, "T2", False, "H2", False, "O2", False, "M2", False, "K2", False],
+            [4, False, "T2", False, "H2", False, "O2", False, "M2", False, "K2"],
+            [5, "H3", False, "O3", False, "M3", False, "K3", False, "T3", False],
+            [6, False, "H3", False, "O3", False, "M3", False, "K3", False, "T3"],
+            [7, "K4", False, "T4", False, "H4", False, "O4", False, "M4", False],
+            [8, False, "K4", False, "T4", False, "H4", False, "O4", False, "M4"],
+            [9, "T5", False, "H5", False, "O5", False, "M5", False, "K5", False],
+            [10, False, "T5", False, "H5", False, "O5", False, "M5", False, "K5"],
+            [11, "H6", False, "O6", False, "M6", False, "K6", False, "T6", False],
+            [12, False, "H6", False, "O6", False, "M6", False, "K6", False, "T6"]
+        ]
     try:
         nh = matranNapAm[diaChi][thienCan]
         if nh[0] in ["K", "M", "T", "H", "O"]:
@@ -421,7 +441,7 @@ def nguHanhNapAm(diaChi, thienCan, xuatBanMenh=False):
                 return banMenh[nh]
             else:
                 return nh[0]
-    except:
+    except Exception:
         raise Exception(nguHanhNapAm.__doc__)
 
 
@@ -429,24 +449,24 @@ def dichCung(cungBanDau, *args):
     cungSauKhiDich = int(cungBanDau)
     for soCungDich in args:
         cungSauKhiDich += int(soCungDich)
-    if cungSauKhiDich % 12 is 0:
+    if cungSauKhiDich % 12 == 0:
         return 12
     return cungSauKhiDich % 12
 
 
 def khoangCachCung(cung1, cung2, chieu=1):
-    if chieu is 1:  # Con trai, chiều dương
+    if chieu == 1:  # Con trai, chiều dương
         return (cung1 - cung2 + 12) % 12
     else:
         return (cung2 - cung1 + 12) % 12
 
 
-def timCuc(viTriCungMenhTrenDiaBan, canNamSinh):
+def timCuc(viTriCungMenhTrenDiaBan, canNamSinh, school="dau_so"):
     canThangGieng = (canNamSinh * 2 + 1) % 10
     canThangMenh = ((viTriCungMenhTrenDiaBan - 3) % 12 + canThangGieng) % 10
-    if canThangMenh is 0:
+    if canThangMenh == 0:
         canThangMenh = 10
-    return nguHanhNapAm(viTriCungMenhTrenDiaBan, canThangMenh)
+    return nguHanhNapAm(viTriCungMenhTrenDiaBan, canThangMenh, school=school)
 
 
 def timTuVi(cuc, ngaySinhAmLich):
@@ -470,27 +490,28 @@ def timTuVi(cuc, ngaySinhAmLich):
         cuc += cucBanDau
         cungDan += 1  # Dịch vị trí cung Dần
     saiLech = cuc - ngaySinhAmLich
-    if saiLech % 2 is 1:
+    if saiLech % 2 == 1:
         saiLech = -saiLech  # Nếu sai lệch là chẵn thì tiến, lẻ thì lùi
     return dichCung(cungDan, saiLech)
 
 
-def timTrangSinh(cucSo):
-    """Tìm vị trí của Tràng sinh
-    Theo thứ tự cục số
-    vị trí Tràng sinh sẽ là Dần, Tỵ, Thân hoặc Hợi
-
-    *LƯU Ý* Theo cụ Thiên Lương: Nam -> Thuận, Nữ -> Nghịch
-
-    Args:
-        cucSo (int): số cục (2, 3, 4, 5, 6)
-
-    Returns:
-        int: Vị trí sao Tràng sinh
-
-    Raises:
-        Exception: Description
+def timTrangSinh(cucSo, school="dau_so"):
+    """Tìm vị trí của Tràng sinh.
+    - dau_so (Tân Biên): Hỏa(6)->Dần(3), Kim(4)->Tỵ(6), Thủy(2) & Thổ(5)->Thân(9), Mộc(3)->Hợi(12)
+    - lac_viet: Hỏa(2)->Dần(3), Thủy(6)->Thân(9), Kim(4) & Thổ(5)->Tỵ(6), Mộc(3)->Hợi(12)
     """
+    if school == "lac_viet":
+        if cucSo == 2:  # Hỏa nhị cục
+            return 3  # Dần
+        elif cucSo == 6:  # Thủy lục cục
+            return 9  # Thân
+        elif cucSo == 4 or cucSo == 5:  # Kim tứ cục, Thổ ngũ cục
+            return 6  # Tỵ
+        elif cucSo == 3:  # Mộc tam cục
+            return 12  # Hợi
+        else:
+            raise Exception("Không tìm được cung an sao Trường sinh (Lạc Việt)")
+
     if cucSo == 6:  # Hỏa lục cục
         return 3  # Tràng sinh ở Dần
     elif cucSo == 4:  # Kim tứ cục
@@ -500,26 +521,25 @@ def timTrangSinh(cucSo):
     elif cucSo == 3:  # Mộc tam cục
         return 12  # Tràng sinh ở Hợi
     else:
-        # print cucSo
         raise Exception("Không tìm được cung an sao Trường sinh")
 
 
 def timHoaLinh(chiNamSinh, gioSinh, gioiTinh, amDuongNamSinh):
-    if chiNamSinh in [3, 7, 11]:
-        khoiCungHoaTinh = 2
-        khoiCungLinhTinh = 4
-    elif chiNamSinh in [1, 5, 9]:
-        khoiCungHoaTinh = 3
-        khoiCungLinhTinh = 11
-    elif chiNamSinh in [6, 10, 2]:
-        khoiCungHoaTinh = 11
-        khoiCungLinhTinh = 4
-    elif chiNamSinh in [12, 4, 8]:
-        khoiCungHoaTinh = 10
-        khoiCungLinhTinh = 11
+    """Khởi cung Hỏa Tinh - Linh Tinh theo Tử Vi Đẩu Số Tân Biên (mục 8.6.3 tr.7)."""
+    if chiNamSinh in [3, 7, 11]:  # Dần, Ngọ, Tuất
+        khoiCungHoaTinh = 2  # Sửu
+        khoiCungLinhTinh = 4  # Mão
+    elif chiNamSinh in [1, 5, 9]:  # Thân, Tý, Thìn
+        khoiCungHoaTinh = 3  # Dần
+        khoiCungLinhTinh = 11  # Tuất
+    elif chiNamSinh in [6, 10, 2]:  # Tỵ, Dậu, Sửu
+        khoiCungHoaTinh = 4  # Mão
+        khoiCungLinhTinh = 11  # Tuất
+    elif chiNamSinh in [12, 4, 8]:  # Hợi, Mão, Mùi
+        khoiCungHoaTinh = 3  # Dần
+        khoiCungLinhTinh = 11  # Tuất
     else:
         raise Exception("Không thể khởi cung tìm Hỏa-Linh")
-    # print khoiCungHoaTinh, khoiCungLinhTinh
 
     if (gioiTinh * amDuongNamSinh) == -1:
         viTriHoaTinh = dichCung(khoiCungHoaTinh + 1, (-1) * gioSinh)
@@ -531,12 +551,19 @@ def timHoaLinh(chiNamSinh, gioSinh, gioiTinh, amDuongNamSinh):
     return [viTriHoaTinh, viTriLinhTinh]
 
 
-def timThienKhoi(canNam):
-    khoiViet = [None, 2, 1, 12, 10, 8, 1, 8, 7, 6, 4]
+def timThienKhoiViet(canNam):
+    """Bảng Thiên Khôi - Thiên Việt theo Tử Vi Đẩu Số Tân Biên (mục 8.10 tr.8)."""
+    # Giáp/Mậu: Sửu-Mùi; Ất/Kỷ: Tý-Thân; Bính/Đinh: Hợi-Dậu; Canh/Tân: Ngọ-Dần; Nhâm/Quý: Mão-Tỵ
+    bangKhoi = [None, 2, 1, 12, 12, 2, 1, 7, 7, 4, 4]
+    bangViet = [None, 8, 9, 10, 10, 8, 9, 3, 3, 6, 6]
     try:
-        return khoiViet[canNam]
-    except:
+        return bangKhoi[canNam], bangViet[canNam]
+    except Exception:
         raise Exception("Không tìm được vị trí Khôi-Việt")
+
+
+def timThienKhoi(canNam):
+    return timThienKhoiViet(canNam)[0]
 
 
 def timThienQuanThienPhuc(canNam):
@@ -581,15 +608,109 @@ def timThienMa(chiNam):
 
 
 def timPhaToai(chiNam):
-    demNghich = chiNam % 3
-    if demNghich == 0:
-        return 6
-    elif demNghich == 1:
-        return 10
-    elif demNghich == 2:
-        return 2
+    """Phá Toái theo Tử Vi Đẩu Số Tân Biên (mục 8.29 tr.11):
+    Tý/Ngọ/Mão/Dậu -> Tỵ (6); Dần/Thân/Tỵ/Hợi -> Dậu (10); Thìn/Tuất/Sửu/Mùi -> Sửu (2).
+    """
+    mod = chiNam % 3
+    if mod == 1:  # Tý(1), Mão(4), Ngọ(7), Dậu(10)
+        return 6  # Tỵ
+    elif mod == 0:  # Dần(3), Tỵ(6), Thân(9), Hợi(12)
+        return 10  # Dậu
+    elif mod == 2:  # Sửu(2), Thìn(5), Mùi(8), Tuất(11)
+        return 2  # Sửu
     else:
         raise Exception("Không tìm được Phá toái")
+
+
+def timTuongTinh(chiNam):
+    """Khởi cung Tướng Tinh (cung Vượng của Tam Hợp năm sinh) cho Vòng Tướng Tinh Lạc Việt."""
+    if chiNam in [1, 5, 9]:  # Thân, Tý, Thìn -> Tý
+        return 1
+    elif chiNam in [2, 6, 10]:  # Tỵ, Dậu, Sửu -> Dậu
+        return 10
+    elif chiNam in [3, 7, 11]:  # Dần, Ngọ, Tuất -> Ngọ
+        return 7
+    elif chiNam in [4, 8, 12]:  # Hợi, Mão, Mùi -> Mão
+        return 4
+    else:
+        raise Exception("Không tìm được Tướng Tinh")
+
+
+def tinhGioMatTroiThuc(nn, tt, nnnn, clock_hour, clock_minute, longitude=105.85, timezone=7.0, duongLich=True):
+    """Tính Giờ Mặt Trời Thực (True Solar Time) theo công thức thiên văn chuẩn.
+    - Equation of Time (phút) + 4 * (kinh_do - 15 * mui_gio)
+    - Quy đổi ra giờ Địa Chi (1..12), điều chỉnh ngày nếu vượt qua 00:00, và cảnh báo Giờ khe (±10 phút quanh mốc đổi giờ).
+    """
+    if duongLich:
+        s_day, s_month, s_year = nn, tt, nnnn
+    else:
+        s_day, s_month, s_year = L2S(nn, tt, nnnn, False, int(round(timezone)))
+
+    base_date = datetime.date(s_year, s_month, s_day)
+    day_of_year = base_date.timetuple().tm_yday
+
+    # Phương trình Thời gian (Equation of Time) tính theo phút
+    b_rad = 2.0 * math.pi * (day_of_year - 81) / 365.0
+    eot_minutes = 9.87 * math.sin(2.0 * b_rad) - 7.53 * math.cos(b_rad) - 1.5 * math.sin(b_rad)
+
+    # Độ lệch kinh độ so với kinh tuyến chuẩn múi giờ (15° mỗi giờ)
+    lon_offset_minutes = 4.0 * (longitude - 15.0 * timezone)
+    total_offset_minutes = eot_minutes + lon_offset_minutes
+
+    clock_total = clock_hour * 60 + clock_minute
+    solar_total_raw = clock_total + total_offset_minutes
+
+    day_shift = 0
+    if solar_total_raw < 0:
+        day_shift = -1
+    elif solar_total_raw >= 1440:
+        day_shift = 1
+
+    solar_total = int(round(solar_total_raw)) % 1440
+    solar_hour = solar_total // 60
+    solar_minute = solar_total % 60
+
+    # Nếu Giờ Mặt Trời Thực vượt qua 00:00, điều chỉnh ngày sinh tương ứng
+    adjusted_solar_date = base_date + datetime.timedelta(days=day_shift)
+    if duongLich:
+        eff_day, eff_month, eff_year = adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year
+    else:
+        eff_day, eff_month, eff_year, _ = S2L(
+            adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year, timeZone=int(round(timezone))
+        )
+
+    # Quy đổi sang Giờ Địa Chi (1=Tý 23:00-00:59, 2=Sửu 01:00-02:59, ...)
+    chi_gio = ((solar_hour + 1) // 2) % 12 + 1
+
+    # Kiểm tra Giờ khe (trong phạm vi ±10 phút quanh mốc đổi giờ lẻ: 01:00, 03:00, ..., 23:00)
+    dist_after_boundary = (solar_total + 60) % 120
+    dist_to_boundary = min(dist_after_boundary, 120 - dist_after_boundary)
+    is_gio_khe = dist_to_boundary <= 10
+    gio_khe_neighbor = None
+    if is_gio_khe:
+        if dist_after_boundary <= 10:
+            neighbor_chi = (chi_gio - 2) % 12 + 1
+        else:
+            neighbor_chi = chi_gio % 12 + 1
+        gio_khe_neighbor = diaChi[neighbor_chi]["tenChi"]
+
+    return {
+        "effective_day": eff_day,
+        "effective_month": eff_month,
+        "effective_year": eff_year,
+        "day_shift": day_shift,
+        "chi_gio": chi_gio,
+        "chi_gio_ten": diaChi[chi_gio]["tenChi"],
+        "clock_time": f"{clock_hour:02d}:{clock_minute:02d}",
+        "solar_time": f"{solar_hour:02d}:{solar_minute:02d}",
+        "eot_minutes": round(eot_minutes, 1),
+        "lon_offset_minutes": round(lon_offset_minutes, 1),
+        "total_offset_minutes": round(total_offset_minutes, 1),
+        "longitude": longitude,
+        "timezone": timezone,
+        "is_gio_khe": is_gio_khe,
+        "gio_khe_neighbor": gio_khe_neighbor,
+    }
 
 
 def timTriet(canNam):

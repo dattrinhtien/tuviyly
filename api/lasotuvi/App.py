@@ -4,36 +4,37 @@
 """
 from lasotuvi.AmDuong import (dichCung, ngayThangNam, ngayThangNamCanChi, nguHanh,
                      nguHanhNapAm, thienCan, timCoThan, timCuc, timHoaLinh,
-                     timLuuTru, timPhaToai, timThienKhoi, timThienMa,
+                     timLuuTru, timPhaToai, timThienKhoiViet, timThienMa,
                      timThienQuanThienPhuc, timTrangSinh, timTriet, timTuVi,
-                     diaChi)
+                     timTuongTinh, diaChi)
 from lasotuvi.Sao import (saoAnQuang, saoBachHo, saoBacSy, saoBatToa, saoBenh,
-                 saoBenhPhu, saoCoThan, saoCuMon, saoDaiHao, saoDaLa,
+                 saoBenhPhu, saoChiBoi, saoCoThan, saoCuMon, saoDaiHao, saoDaLa,
                  saoDaoHoa, saoDauQuan, saoDeVuong, saoDiaGiai, saoDiaKhong,
                  saoDiaKiep, saoDiaVong, saoDieuKhach, saoDuong, saoDuongPhu,
                  saoGiaiThan, saoHoaCai, saoHoaKhoa, saoHoaKy, saoHoaLoc,
                  saoHoaQuyen, saoHoaTinh, saoHongLoan, saoHuuBat, saoHyThan,
                  saoKiepSat, saoKinhDuong, saoLamQuan, saoLiemTrinh,
                  saoLinhTinh, saoLocTon, saoLongDuc, saoLongTri, saoLucSi,
-                 saoLuuHa, saoMo, saoMocDuc, saoNguyetDuc, saoPhaQuan,
-                 saoPhaToai, saoPhiLiem, saoPhongCao, saoPhucBinh, saoPhucDuc,
-                 saoPhuongCac, saoQuanDoi, saoQuanPhu2, saoQuanPhu3, saoQuaTu,
-                 saoQuocAn, saoSuy, saoTamThai, saoTangMon, saoTaPhu,
-                 saoTauThu, saoThai, saoThaiAm, saoThaiDuong, saoThaiPhu,
-                 saoThaiTue, saoThamLang, saoThanhLong, saoThatSat, saoThienCo,
-                 saoThienDong, saoThienDuc, saoThienGiai, saoThienHinh,
-                 saoThienHu, saoThienHy, saoThienKhoc, saoThienKhoi,
-                 saoThienKhong, saoThienLa, saoThienLuong, saoThienMa,
-                 saoThienPhu, saoThienPhuc, saoThienQuan, saoThienQuy,
-                 saoThienRieu, saoThienSu, saoThienTai, saoThienTho,
-                 saoThienThuong, saoThienTru, saoThienTuong, saoThienViet,
-                 saoThienY, saoThieuAm, saoThieuDuong, saoTieuHao,
-                 saoTrangSinh, saoTrucPhu, saoTu, saoTuePha, saoTuongQuan,
-                 saoTuPhu, saoTuVi, saoTuyet, saoVanKhuc, saoVanTinh,
-                 saoVanXuong, saoVuKhuc)
+                 saoLuuHa, saoMo, saoMocDuc, saoNguyetDuc, saoNguyetSat,
+                 saoPhaQuan, saoPhaToai, saoPhanAn, saoPhiLiem, saoPhongCao,
+                 saoPhucBinh, saoPhucDuc, saoPhuongCac, saoQuanDoi, saoQuanPhu2,
+                 saoQuanPhu3, saoQuaTu, saoQuocAn, saoSuy, saoTaiSat, saoTamThai,
+                 saoTangMon, saoTaPhu, saoTauThu, saoThai, saoThaiAm,
+                 saoThaiDuong, saoThaiPhu, saoThaiTue, saoThamLang, saoThanhLong,
+                 saoThatSat, saoThienCo, saoThienDong, saoThienDuc,
+                 saoThienGiai, saoThienHinh, saoThienHu, saoThienHy,
+                 saoThienKhoc, saoThienKhoi, saoThienKhong, saoThienLa,
+                 saoThienLuong, saoThienMa, saoThienPhu, saoThienPhuc,
+                 saoThienQuan, saoThienQuy, saoThienRieu, saoThienSat,
+                 saoThienSu, saoThienTai, saoThienTho, saoThienThuong,
+                 saoThienTru, saoThienTuong, saoThienViet, saoThienY,
+                 saoThieuAm, saoThieuDuong, saoTieuHao, saoTrangSinh,
+                 saoTrucPhu, saoTu, saoTucThan, saoTuePha, saoTuongQuan,
+                 saoTuongTinh, saoTuPhu, saoTuVi, saoTuyet, saoVanKhuc,
+                 saoVanTinh, saoVanXuong, saoVongThan, saoVuKhuc)
 
 
-def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
+def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, school="dau_so"):
     if duongLich is True:
         nn, tt, nnnn, thangNhuan = \
             ngayThangNam(nn, tt, nnnn, duongLich, timeZone)
@@ -48,8 +49,8 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     # Bản Mệnh chính là Ngũ hành nạp âm của năm sinh
     # banMenh = nguHanhNapAm(canNam, chiNam)
 
-    hanhCuc = timCuc(diaBan.cungMenh, canNam)
-    cuc = nguHanh(hanhCuc)
+    hanhCuc = timCuc(diaBan.cungMenh, canNam, school=school)
+    cuc = nguHanh(hanhCuc, school=school)
     cucSo = cuc['cuc']
 
     # Nhập đại hạn khi đã biết được số cục
@@ -190,7 +191,7 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     # **ISSUE 2**: Dương nam, Âm nữ theo chiều thuận, Âm nam Dương nữ theo
     # chiều nghịch
 
-    viTriTrangSinh = timTrangSinh(cucSo)
+    viTriTrangSinh = timTrangSinh(cucSo, school=school)
     diaBan.nhapSao(viTriTrangSinh, saoTrangSinh)
 
     viTriMocDuc = dichCung(viTriTrangSinh, amDuongNamNu * 1)
@@ -220,10 +221,11 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     viTriTuyet = dichCung(viTriTrangSinh, amDuongNamNu * 9)
     diaBan.nhapSao(viTriTuyet, saoTuyet)
 
-    viTriThai = dichCung(viTriTrangSinh, amDuongNamNu * (-1))
+    # Đã sửa lỗi đảo Thai <-> Dưỡng theo Tử Vi Đẩu Số Tân Biên: Tuyệt(+9) -> Thai(+10) -> Dưỡng(+11)
+    viTriThai = dichCung(viTriTrangSinh, amDuongNamNu * 10)
     diaBan.nhapSao(viTriThai, saoThai)
 
-    viTriDuong = dichCung(viTriTrangSinh, amDuongNamNu * (-2))
+    viTriDuong = dichCung(viTriTrangSinh, amDuongNamNu * 11)
     diaBan.nhapSao(viTriDuong, saoDuong)
 
     # An sao đôi
@@ -294,10 +296,9 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     viTriThienQuy = dichCung(2, 2 - viTriAnQuang)
     diaBan.nhapSao(viTriThienQuy, saoThienQuy)
 
-    viTriThienKhoi = timThienKhoi(canNam)
+    # Thiên Khôi - Thiên Việt theo Tử Vi Đẩu Số Tân Biên (mục 8.10)
+    viTriThienKhoi, viTriThienViet = timThienKhoiViet(canNam)
     diaBan.nhapSao(viTriThienKhoi, saoThienKhoi)
-
-    viTriThienViet = dichCung(5, 5 - viTriThienKhoi)
     diaBan.nhapSao(viTriThienViet, saoThienViet)
 
     viTriThienHu = dichCung(7, chiNam - 1)
@@ -351,11 +352,8 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     viTriPhongCao = dichCung(viTriVanKhuc, -2)
     diaBan.nhapSao(viTriPhongCao, saoPhongCao)
 
-    # Thiên giải - Địa giải
-    #    Theo cụ Thiên Lương: Lấy cung Thân làm tháng Giêng, đếm thuận nhưng
-    #    nhảy cung là Thiên giải. Một số trang web đếm nhưng không nhảy cung???
-    #    Liệu phương cách nào đúng?
-    viTriThienGiai = dichCung(9, (2 * tt) - 2)
+    # Thiên giải - Địa giải theo Tử Vi Đẩu Số Tân Biên (mục 8.18): từ Thân đếm thuận liền cung
+    viTriThienGiai = dichCung(9, tt - 1)
     diaBan.nhapSao(viTriThienGiai, saoThienGiai)
 
     viTriDiaGiai = dichCung(viTriTaPhu, 3)
@@ -368,13 +366,17 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     viTriDiaVong = 11
     diaBan.nhapSao(viTriDiaVong, saoDiaVong)
 
-    viTriThienThuong = diaBan.cungNoboc
+    if school == "lac_viet" and amDuongNamNu == -1:
+        # Lạc Việt: Âm Nam, Dương Nữ đảo Thiên Thương -> Tật Ách, Thiên Sứ -> Nô Bộc
+        viTriThienThuong = diaBan.cungTatAch
+        viTriThienSu = diaBan.cungNoboc
+    else:
+        viTriThienThuong = diaBan.cungNoboc
+        viTriThienSu = diaBan.cungTatAch
     diaBan.nhapSao(viTriThienThuong, saoThienThuong)
-
-    viTriThienSu = diaBan.cungTatAch
     diaBan.nhapSao(viTriThienSu, saoThienSu)
 
-    # Vòng Thiên mã
+    # Vòng Thiên mã (& đầy đủ Vòng Tướng Tinh cho Tử Vi Lạc Việt)
     viTriThienMa = timThienMa(chiNam)
     diaBan.nhapSao(viTriThienMa, saoThienMa)
 
@@ -387,6 +389,18 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     viTriDaoHoa = dichCung(viTriKiepSat, 4)
     diaBan.nhapSao(viTriDaoHoa, saoDaoHoa)
 
+    if school == "lac_viet":
+        viTriTuongTinh = timTuongTinh(chiNam)
+        diaBan.nhapSao(viTriTuongTinh, saoTuongTinh)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 1), saoPhanAn)
+        # +2 là Tuế Dịch (trùng Thiên Mã), +4 Hoa Cái, +5 Kiếp Sát, +9 Hàm Trì (trùng Đào Hoa)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 3), saoTucThan)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 6), saoTaiSat)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 7), saoThienSat)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 8), saoChiBoi)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 10), saoNguyetSat)
+        diaBan.nhapSao(dichCung(viTriTuongTinh, 11), saoVongThan)
+
     # Phá toái
     viTriPhaToai = timPhaToai(chiNam)
     diaBan.nhapSao(viTriPhaToai, saoPhaToai)
@@ -395,10 +409,9 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     viTriDauQuan = dichCung(chiNam, -tt + gioSinh)
     diaBan.nhapSao(viTriDauQuan, saoDauQuan)
 
-    #  Tứ Hóa
-    # An theo 10 câu của cụ Thiên Lương trong cuốn
-    # Số tử vi dưới mắt khoa học
-
+    # Tứ Hóa:
+    # - dau_so: theo Tử Vi Đẩu Số Tân Biên (mục 8.23 tr.10)
+    # - lac_viet: hiệu chỉnh theo Tử Vi Lạc Việt (5 Can: Mậu, Canh, Tân, Nhâm, Quý)
     if canNam == 1:
         viTriHoaLoc = viTriLiemTrinh
         viTriHoaQuyen = viTriPhaQuan
@@ -422,7 +435,7 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     elif canNam == 5:
         viTriHoaLoc = viTriThamLang
         viTriHoaQuyen = viTriThaiAm
-        viTriHoaKhoa = viTriHuuBat
+        viTriHoaKhoa = vitriThaiDuong if school == "lac_viet" else viTriHuuBat
         viTriHoaKy = viTriThienCo
     elif canNam == 6:
         viTriHoaLoc = viTriVuKhuc
@@ -432,22 +445,31 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone):
     elif canNam == 7:
         viTriHoaLoc = vitriThaiDuong
         viTriHoaQuyen = viTriVuKhuc
-        viTriHoaKhoa = viTriThienDong
-        viTriHoaKy = viTriThaiAm
+        if school == "lac_viet":
+            viTriHoaKhoa = viTriThienDong
+            viTriHoaKy = viTriThaiAm
+        else:
+            viTriHoaKhoa = viTriThaiAm
+            viTriHoaKy = viTriThienDong
     elif canNam == 8:
         viTriHoaLoc = viTriCuMon
-        viTriHoaQuyen = vitriThaiDuong
-        viTriHoaKhoa = viTriVanKhuc
-        viTriHoaKy = viTriVanXuong
+        if school == "lac_viet":
+            viTriHoaQuyen = vitriThaiDuong
+            viTriHoaKhoa = viTriVanXuong
+            viTriHoaKy = viTriVanKhuc
+        else:
+            viTriHoaQuyen = viTriThienLuong
+            viTriHoaKhoa = viTriVanKhuc
+            viTriHoaKy = viTriVanXuong
     elif canNam == 9:
         viTriHoaLoc = viTriThienLuong
         viTriHoaQuyen = viTriTuVi
-        viTriHoaKhoa = viTriThienPhu
+        viTriHoaKhoa = viTriThienPhu if school == "lac_viet" else viTriTaPhu
         viTriHoaKy = viTriVuKhuc
     elif canNam == 10:
         viTriHoaLoc = viTriPhaQuan
         viTriHoaQuyen = viTriCuMon
-        viTriHoaKhoa = viTriThaiAm
+        viTriHoaKhoa = vitriThaiDuong if school == "lac_viet" else viTriThaiAm
         viTriHoaKy = viTriThamLang
 
     diaBan.nhapSao(viTriHoaLoc, saoHoaLoc)

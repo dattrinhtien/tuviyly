@@ -18,6 +18,10 @@ class cungDiaBan(object):
         self.cungAmDuong = -1 if (self.cungSo % 2 == 0) else 1
         self.cungTen = diaChi[self.cungSo]['tenChi']
         self.cungThan = False
+        self.tuanTrung = False
+        self.trietLo = False
+        self.cungTieuHan = ""
+        self.cungDaiHan = 0
 
     def themSao(self, sao):
         dacTinhSao(self.cungSo, sao)

@@ -1,13 +1,15 @@
-# Tử Vi Y Học (TuviYly-Web)
+# Tử Vi Số Mệnh & Y Lý Cổ Truyền (TuviYly-Web)
 
-Ứng dụng luận giải lá số Tử Vi chuyên sâu về khía cạnh Y học, Sức khỏe và Thọ mệnh, tích hợp Trí tuệ nhân tạo Gemini.
+Ứng dụng lập lá số Tử Vi kinh điển kết hợp Trí tuệ nhân tạo (Google Gemini) đa chế độ: Luận giải toàn diện Vận Mệnh (Công Danh, Tài Lộc, Gia Đạo) và Chẩn Đoán Thể Chất, Tạng Phủ Y Lý Đông Y.
 
 ## ✨ Tính năng nổi bật
 
-- **Lập lá số Tử Vi**: Tự động an sao và lập lá số chính xác dựa trên thông tin ngày giờ sinh.
-- **Phân tích Y học chuyên sâu**: Tập trung vào thể chất bẩm sinh, các nhóm bệnh tiềm tàng qua các cung Mệnh, Thân, Tật Ách.
-- **Luận giải bằng AI**: Sử dụng mô hình Gemini (1.5 Flash/Pro, 2.0 Flash) để phân tích chi tiết từng đại hạn, tiểu hạn và các năm hung họa mạnh nhất.
-- **Thiết kế phong cách Y học cổ điển**: Giao diện mang hơi hướng hàn lâm, chuyên nghiệp với tông màu đỏ trầm và giấy cổ.
+- **Lập lá số Tử Vi chuẩn mực**: Tự động an 108 vì sao, xác định chính xác Cung Mệnh, **Cung Thân**, vị trí **Tuần Trung**, **Triệt Lộ**, Can Chi 12 cung, Đại hạn và Tiểu hạn.
+- **Tương tác Tam Phương Tứ Chính**: Nhấp vào bất kỳ cung nào trên bàn cờ để quan sát thế chiếu: Cung Xung Chiếu, Cung Tam Hợp và Cung Nhị Hợp.
+- **Hệ thống Luận giải AI Đa Chế Độ (2 Tabs)**:
+  - 📜 **Tab 1: Luận giải Tổng quan & Vận mệnh**: Bản mệnh, tính cách, công danh sự nghiệp, tài lộc, tình duyên gia đạo, đại hạn hiện tại và dự báo lưu niên 3 năm.
+  - 🌿 **Tab 2: Luận giải Y lý & Dưỡng sinh Đông y**: Khảo cứu căn cơ thể chất, cân bằng ngũ hành lục phủ ngũ tạng (Can, Tâm, Tỳ, Phế, Thận), các bộ sát tinh gây bệnh/tai nạn và lời khuyên dưỡng sinh Thân - Tâm.
+- **Tối ưu trải nghiệm (Client Caching)**: Lưu kết quả luận giải độc lập cho từng tab, chuyển đổi mượt mà không tốn thêm quota API.
 
 ## 🛠 Công nghệ sử dụng
 
