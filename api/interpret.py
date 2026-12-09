@@ -77,15 +77,17 @@ def build_school_context(thien_ban: dict) -> str:
     solar_info = thien_ban.get("solar_time_info") or {}
     solar_line = ""
     if solar_info:
+        tst_label = "Giờ Mặt Trời Thực (BẬT)" if solar_info.get("use_true_solar_time") else "Giờ đồng hồ chuẩn (Giờ Mặt Trời Thực TẮT)"
+        da_ty_note = " · Dạ Tý (23:00–23:59 tính sang ngày âm hôm sau)" if solar_info.get("is_da_ty") else ""
         solar_line = (
-            f"\n- Giờ Mặt Trời Thực: {solar_info.get('solar_time')} (từ đồng hồ {solar_info.get('clock_time')} "
-            f"tại {solar_info.get('location_name', 'Việt Nam')}, lệch {solar_info.get('total_offset_minutes'):+g} phút → Giờ {solar_info.get('chi_gio_ten')})"
+            f"\n- Tầng giờ sinh ({tst_label}): {solar_info.get('solar_time')} (từ đồng hồ {solar_info.get('clock_time')} "
+            f"tại {solar_info.get('location_name', 'Việt Nam')}, tổng lệch {solar_info.get('total_offset_minutes', 0):+g} phút → Giờ {solar_info.get('chi_gio_ten')}{da_ty_note})"
         )
     if school == "lac_viet":
         return (
-            "HỆ PHÁI LẬP LÁ SỐ: TỬ VI LẠC VIỆT (áp dụng Nạp Âm Lạc Thư Hoa Giáp hoán đổi Thủy–Hỏa, "
-            "Hỏa nhị cục / Thủy lục cục, Vòng Tràng Sinh khởi theo Hành Cục, Tứ Hóa Lạc Việt, "
-            "Thiên Thương–Thiên Sứ theo Âm Dương Nam Nữ, và đầy đủ Vòng Tướng Tinh 12 sao). "
+            "HỆ PHÁI LẬP LÁ SỐ: TỬ VI LẠC VIỆT (chuẩn hóa theo Bộ Quy tắc Lạc Việt: "
+            "Nạp Âm Lạc Thư Hoa Giáp hoán đổi Thủy–Hỏa 24/60 năm, Hỏa nhị cục / Thủy lục cục, "
+            "Vòng Tràng Sinh khởi theo Hành Cục, mốc Hỏa Tinh Hợi–Mão–Mùi tại Dậu, Tứ Hóa và phụ tinh chuẩn Lạc Việt). "
             "Hãy luận giải chặt chẽ theo đúng Bản Mệnh Lạc Thư, Cục Lạc Việt và bố cục sao đã an."
             + solar_line
         )

@@ -2,6 +2,7 @@ import os
 import sys
 import json
 from fastapi import FastAPI
+from typing import Optional
 from pydantic import BaseModel
 from typing import Optional
 from dotenv import load_dotenv
@@ -53,6 +54,9 @@ class TuViInput(BaseModel):
     gender: str
     calendar_type: str = "solar"
     school: str = "dau_so"  # "dau_so" (Tử Vi Đẩu Số Tân Biên) hoặc "lac_viet" (Tử Vi Lạc Việt)
+    use_true_solar_time: bool = False  # Mặc định TẮT theo Bộ Quy tắc Lạc Việt (A1)
+    birth_region: Optional[str] = None  # "bac" | "nam" | "other" | None
+    use_historical_timezone: bool = True  # Mặc định BẬT (A1: miền Nam UTC+8 1960–1975)
 
 @app.post("/api/tuvi")
 async def get_tuvi(data: TuViInput):
@@ -62,7 +66,7 @@ async def get_tuvi(data: TuViInput):
         school = "lac_viet" if data.school == "lac_viet" else "dau_so"
         school_label = "Tử Vi Lạc Việt" if school == "lac_viet" else "Tử Vi Đẩu Số (Tân Biên)"
 
-        # Bắt buộc quy đổi sang Giờ Mặt Trời Thực (True Solar Time) theo công thức thiên văn chuẩn
+        # Tầng giờ sinh: Lớp 1 (múi giờ pháp định lịch sử) -> Lớp 2 (giờ mặt trời thật nếu bật) -> Dạ Tý
         solar_info = tinhGioMatTroiThuc(
             nn=data.birth_day,
             tt=data.birth_month,
@@ -72,6 +76,9 @@ async def get_tuvi(data: TuViInput):
             longitude=data.longitude,
             timezone=data.timezone,
             duongLich=is_solar_bool,
+            use_true_solar_time=data.use_true_solar_time,
+            birth_region=data.birth_region,
+            use_historical_timezone=data.use_historical_timezone,
         )
         solar_info["location_name"] = data.location_name
 
@@ -79,7 +86,7 @@ async def get_tuvi(data: TuViInput):
         eff_month = solar_info["effective_month"]
         eff_year = solar_info["effective_year"]
         gio_sinh_chi = solar_info["chi_gio"]
-        tz_int = int(round(data.timezone))
+        tz_int = 7 if data.birth_region != "other" else int(round(solar_info["legal_timezone"]))
 
         db = lapDiaBan(
             diaBan,

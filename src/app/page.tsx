@@ -70,6 +70,9 @@ export default function Home() {
     location_name: 'Hà Nội',
     longitude: 105.85,
     timezone: 7,
+    birth_region: 'bac' as '' | 'bac' | 'nam' | 'other',
+    use_true_solar_time: false,
+    use_historical_timezone: true,
     gender: 'nam',
     calendar_type: 'solar',
     school: 'dau_so' as TuViSchool,
@@ -99,9 +102,18 @@ export default function Home() {
           location_id: loc.id,
           location_name: loc.id === 'custom' ? 'Tùy chỉnh' : loc.name,
           longitude: loc.id === 'custom' ? prev.longitude : loc.longitude,
-          timezone: loc.id === 'custom' ? prev.timezone : prev.timezone,
+          timezone: loc.id === 'custom' ? prev.timezone : loc.timezone,
+          birth_region: loc.region,
         }));
       }
+      return;
+    }
+    if (e.target instanceof HTMLInputElement && e.target.type === 'checkbox') {
+      const checked = e.target.checked;
+      setFormData(prev => ({
+        ...prev,
+        [name]: checked,
+      }));
       return;
     }
     setFormData(prev => ({
@@ -134,6 +146,9 @@ export default function Home() {
           longitude: payload.longitude,
           timezone: payload.timezone,
           location_name: payload.location_name,
+          birth_region: payload.birth_region || null,
+          use_true_solar_time: payload.use_true_solar_time,
+          use_historical_timezone: payload.use_historical_timezone,
           gender: payload.gender,
           calendar_type: payload.calendar_type,
           school: payload.school,
@@ -333,7 +348,7 @@ export default function Home() {
 
               <div>
                 <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">
-                  Giờ : Phút sinh (Đồng hồ) — tự đổi Giờ Mặt Trời Thực
+                  Giờ : Phút sinh (Đồng hồ nơi sinh)
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="relative">
@@ -366,7 +381,7 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Nơi sinh (Tính kinh độ mặt trời)</label>
+                <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Nơi sinh</label>
                 <select
                   className="w-full border border-gray-300 p-2 text-sm rounded bg-white"
                   name="location_id"
@@ -381,44 +396,77 @@ export default function Home() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Múi giờ (UTC)</label>
+              {formData.location_id !== 'custom' && formData.birth_year >= 1947 && formData.birth_year <= 1975 && (
+                <div className="p-2.5 bg-amber-50/90 border border-amber-300 rounded-lg">
+                  <label className="text-[10px] font-bold uppercase text-amber-900 block mb-1">
+                    Miền sinh giai đoạn 1947–1975 (Bắt buộc — Lớp 1)
+                  </label>
                   <select
-                    className="w-full border border-gray-300 p-2 text-xs rounded bg-white"
-                    name="timezone"
-                    value={formData.timezone}
+                    className="w-full border border-amber-300 p-1.5 text-xs rounded bg-white font-medium"
+                    name="birth_region"
+                    value={formData.birth_region}
                     onChange={handleChange}
                   >
-                    <option value={7}>UTC+7 (VN hiện nay)</option>
-                    <option value={8}>UTC+8 (Miền Nam trước 1975)</option>
-                    {formData.location_id === 'custom' && (
-                      <>
-                        <option value={-8}>UTC-8 (Mỹ - PST)</option>
-                        <option value={-5}>UTC-5 (Mỹ - EST)</option>
-                        <option value={0}>UTC+0 (Anh)</option>
-                        <option value={1}>UTC+1 (Pháp/Đức)</option>
-                        <option value={9}>UTC+9 (Nhật/Hàn)</option>
-                        <option value={10}>UTC+10 (Úc - Sydney)</option>
-                      </>
-                    )}
+                    <option value="bac">Miền Bắc (UTC+7)</option>
+                    <option value="nam">Miền Nam (UTC+8 giai đoạn 1947–1955 & 1960–1975)</option>
+                    <option value="">Chưa rõ miền sinh</option>
                   </select>
                 </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Kinh độ (°E)</label>
+              )}
+
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
+                <label className="flex items-start gap-2 cursor-pointer">
                   <input
-                    className="w-full border border-gray-300 p-2 text-xs rounded text-center bg-white disabled:bg-gray-50"
-                    type="number"
-                    step="0.01"
-                    min={-180}
-                    max={180}
-                    name="longitude"
-                    value={formData.longitude}
+                    type="checkbox"
+                    name="use_true_solar_time"
+                    checked={formData.use_true_solar_time}
                     onChange={handleChange}
-                    disabled={formData.location_id !== 'custom'}
+                    className="mt-0.5 accent-[#8b0000]"
                   />
-                </div>
+                  <span className="text-xs leading-snug text-gray-700">
+                    <strong className="text-gray-900">Hiệu chỉnh Giờ Mặt Trời Thực (Lớp 2)</strong>
+                    <span className="block text-[10px] text-gray-500">
+                      Mặc định TẮT để khớp bản Lạc Việt chính thức. Bật để cộng lệch kinh độ &amp; phương trình thời gian.
+                    </span>
+                  </span>
+                </label>
               </div>
+
+              {formData.location_id === 'custom' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Múi giờ (UTC)</label>
+                    <select
+                      className="w-full border border-gray-300 p-2 text-xs rounded bg-white"
+                      name="timezone"
+                      value={formData.timezone}
+                      onChange={handleChange}
+                    >
+                      <option value={7}>UTC+7 (VN)</option>
+                      <option value={8}>UTC+8 (Hồng Kông/Đài Loan)</option>
+                      <option value={-8}>UTC-8 (Mỹ - PST)</option>
+                      <option value={-5}>UTC-5 (Mỹ - EST)</option>
+                      <option value={0}>UTC+0 (Anh)</option>
+                      <option value={1}>UTC+1 (Pháp/Đức)</option>
+                      <option value={9}>UTC+9 (Nhật/Hàn)</option>
+                      <option value={10}>UTC+10 (Úc - Sydney)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Kinh độ (°E)</label>
+                    <input
+                      className="w-full border border-gray-300 p-2 text-xs rounded text-center bg-white"
+                      type="number"
+                      step="0.01"
+                      min={-180}
+                      max={180}
+                      name="longitude"
+                      value={formData.longitude}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+              )}
 
               <button 
                 type="submit" 
@@ -436,22 +484,38 @@ export default function Home() {
             <div className="mt-4 space-y-2">
               {result.thien_ban.solar_time_info && (
                 <div className="p-3 bg-sky-50/90 rounded border border-sky-200 text-xs text-sky-950 leading-relaxed">
-                  ☀️ <strong>Giờ Mặt Trời Thực:</strong>{' '}
+                  🕒 <strong>Tầng giờ sinh:</strong>{' '}
                   <span className="font-bold text-sky-900">{result.thien_ban.solar_time_info.solar_time}</span>{' '}
-                  (từ đồng hồ {result.thien_ban.solar_time_info.clock_time}, lệch{' '}
+                  (đồng hồ {result.thien_ban.solar_time_info.clock_time}, tổng lệch{' '}
                   <strong>
                     {result.thien_ban.solar_time_info.total_offset_minutes >= 0 ? '+' : ''}
                     {result.thien_ban.solar_time_info.total_offset_minutes}p
                   </strong>
                   ) → <strong>Giờ {result.thien_ban.solar_time_info.chi_gio_ten}</strong>
-                  <div className="text-[10px] text-sky-700 mt-1">
-                    {result.thien_ban.solar_time_info.location_name} ({result.thien_ban.solar_time_info.longitude}°E, UTC+{result.thien_ban.solar_time_info.timezone}) · EoT: {result.thien_ban.solar_time_info.eot_minutes >= 0 ? '+' : ''}{result.thien_ban.solar_time_info.eot_minutes}p · Kinh độ: {result.thien_ban.solar_time_info.lon_offset_minutes >= 0 ? '+' : ''}{result.thien_ban.solar_time_info.lon_offset_minutes}p
+                  {result.thien_ban.solar_time_info.is_da_ty && (
+                    <span className="ml-1 inline-block bg-indigo-100 text-indigo-900 text-[10px] font-bold px-1.5 py-0.5 rounded">
+                      Dạ Tý (+1 ngày)
+                    </span>
+                  )}
+                  <div className="text-[10px] text-sky-700 mt-1 space-y-0.5">
+                    <div>
+                      • Lớp 1 (Múi giờ pháp định): UTC+{result.thien_ban.solar_time_info.legal_timezone}
+                      {result.thien_ban.solar_time_info.hist_offset_minutes !== 0
+                        ? ` (quy về UTC+7: ${result.thien_ban.solar_time_info.hist_offset_minutes}p)`
+                        : ' (chuẩn)'}
+                    </div>
+                    <div>
+                      • Lớp 2 (Giờ Mặt Trời Thực):{' '}
+                      {result.thien_ban.solar_time_info.use_true_solar_time
+                        ? `BẬT (EoT ${result.thien_ban.solar_time_info.eot_minutes >= 0 ? '+' : ''}${result.thien_ban.solar_time_info.eot_minutes}p, Kinh độ ${result.thien_ban.solar_time_info.lon_offset_minutes >= 0 ? '+' : ''}${result.thien_ban.solar_time_info.lon_offset_minutes}p)`
+                        : 'TẮT (khớp bản Lạc Việt chính thức)'}
+                    </div>
                   </div>
                 </div>
               )}
               {result.thien_ban.solar_time_info?.is_gio_khe && (
                 <div className="p-3 bg-orange-50 rounded border border-orange-300 text-xs text-orange-950 leading-relaxed">
-                  ⚠️ <strong>Cảnh báo Giờ Khe:</strong> Giờ Mặt Trời Thực ({result.thien_ban.solar_time_info.solar_time}) nằm trong khoảng ±10 phút sát ranh giới giữa <strong>Giờ {result.thien_ban.solar_time_info.chi_gio_ten}</strong> và <strong>Giờ {result.thien_ban.solar_time_info.gio_khe_neighbor}</strong>. Bạn nên đối chiếu thêm cả 2 giờ để kiểm nghiệm.
+                  ⚠️ <strong>Cảnh báo Giờ Khe:</strong> Giờ hiệu chỉnh ({result.thien_ban.solar_time_info.solar_time}) nằm trong khoảng ±10 phút sát ranh giới giữa <strong>Giờ {result.thien_ban.solar_time_info.chi_gio_ten}</strong> và <strong>Giờ {result.thien_ban.solar_time_info.gio_khe_neighbor}</strong>. Bạn nên đối chiếu thêm cả 2 giờ để kiểm nghiệm.
                 </div>
               )}
               <div className="p-3 bg-amber-50/80 rounded border border-amber-200/80 text-xs text-amber-900 leading-relaxed font-serif">

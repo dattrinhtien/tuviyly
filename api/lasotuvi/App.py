@@ -245,7 +245,8 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, scho
     diaBan.nhapSao(viTriDiaKhong, saoDiaKhong)
 
     viTriHoaTinh, viTriLinhTinh = timHoaLinh(chiNam, gioSinh,
-                                             gioiTinh, amDuongNamSinh)
+                                             gioiTinh, amDuongNamSinh,
+                                             school=school)
     diaBan.nhapSao(viTriHoaTinh, saoHoaTinh)
     diaBan.nhapSao(viTriLinhTinh, saoLinhTinh)
 
@@ -366,17 +367,13 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, scho
     viTriDiaVong = 11
     diaBan.nhapSao(viTriDiaVong, saoDiaVong)
 
-    if school == "lac_viet" and amDuongNamNu == -1:
-        # Lạc Việt: Âm Nam, Dương Nữ đảo Thiên Thương -> Tật Ách, Thiên Sứ -> Nô Bộc
-        viTriThienThuong = diaBan.cungTatAch
-        viTriThienSu = diaBan.cungNoboc
-    else:
-        viTriThienThuong = diaBan.cungNoboc
-        viTriThienSu = diaBan.cungTatAch
+    # Thiên Thương (Nô Bộc) - Thiên Sứ (Tật Ách) cố định bám Cung Mệnh (Bộ Quy tắc C1)
+    viTriThienThuong = diaBan.cungNoboc
+    viTriThienSu = diaBan.cungTatAch
     diaBan.nhapSao(viTriThienThuong, saoThienThuong)
     diaBan.nhapSao(viTriThienSu, saoThienSu)
 
-    # Vòng Thiên mã (& đầy đủ Vòng Tướng Tinh cho Tử Vi Lạc Việt)
+    # Vòng Thiên mã (& Thiên Sát, Nguyệt Sát theo Bộ Quy tắc Lạc Việt C1 Nhóm 1)
     viTriThienMa = timThienMa(chiNam)
     diaBan.nhapSao(viTriThienMa, saoThienMa)
 
@@ -391,15 +388,8 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, scho
 
     if school == "lac_viet":
         viTriTuongTinh = timTuongTinh(chiNam)
-        diaBan.nhapSao(viTriTuongTinh, saoTuongTinh)
-        diaBan.nhapSao(dichCung(viTriTuongTinh, 1), saoPhanAn)
-        # +2 là Tuế Dịch (trùng Thiên Mã), +4 Hoa Cái, +5 Kiếp Sát, +9 Hàm Trì (trùng Đào Hoa)
-        diaBan.nhapSao(dichCung(viTriTuongTinh, 3), saoTucThan)
-        diaBan.nhapSao(dichCung(viTriTuongTinh, 6), saoTaiSat)
         diaBan.nhapSao(dichCung(viTriTuongTinh, 7), saoThienSat)
-        diaBan.nhapSao(dichCung(viTriTuongTinh, 8), saoChiBoi)
         diaBan.nhapSao(dichCung(viTriTuongTinh, 10), saoNguyetSat)
-        diaBan.nhapSao(dichCung(viTriTuongTinh, 11), saoVongThan)
 
     # Phá toái
     viTriPhaToai = timPhaToai(chiNam)
@@ -411,7 +401,7 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, scho
 
     # Tứ Hóa:
     # - dau_so: theo Tử Vi Đẩu Số Tân Biên (mục 8.23 tr.10)
-    # - lac_viet: hiệu chỉnh theo Tử Vi Lạc Việt (5 Can: Mậu, Canh, Tân, Nhâm, Quý)
+    # - lac_viet: theo Bộ Quy tắc Lạc Việt mục C4 (khác ở Can Tân: Quyền = Thái Dương)
     if canNam == 1:
         viTriHoaLoc = viTriLiemTrinh
         viTriHoaQuyen = viTriPhaQuan
@@ -435,7 +425,7 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, scho
     elif canNam == 5:
         viTriHoaLoc = viTriThamLang
         viTriHoaQuyen = viTriThaiAm
-        viTriHoaKhoa = vitriThaiDuong if school == "lac_viet" else viTriHuuBat
+        viTriHoaKhoa = viTriHuuBat
         viTriHoaKy = viTriThienCo
     elif canNam == 6:
         viTriHoaLoc = viTriVuKhuc
@@ -445,31 +435,22 @@ def lapDiaBan(diaBan, nn, tt, nnnn, gioSinh, gioiTinh, duongLich, timeZone, scho
     elif canNam == 7:
         viTriHoaLoc = vitriThaiDuong
         viTriHoaQuyen = viTriVuKhuc
-        if school == "lac_viet":
-            viTriHoaKhoa = viTriThienDong
-            viTriHoaKy = viTriThaiAm
-        else:
-            viTriHoaKhoa = viTriThaiAm
-            viTriHoaKy = viTriThienDong
+        viTriHoaKhoa = viTriThaiAm
+        viTriHoaKy = viTriThienDong
     elif canNam == 8:
         viTriHoaLoc = viTriCuMon
-        if school == "lac_viet":
-            viTriHoaQuyen = vitriThaiDuong
-            viTriHoaKhoa = viTriVanXuong
-            viTriHoaKy = viTriVanKhuc
-        else:
-            viTriHoaQuyen = viTriThienLuong
-            viTriHoaKhoa = viTriVanKhuc
-            viTriHoaKy = viTriVanXuong
+        viTriHoaQuyen = vitriThaiDuong if school == "lac_viet" else viTriThienLuong
+        viTriHoaKhoa = viTriVanKhuc
+        viTriHoaKy = viTriVanXuong
     elif canNam == 9:
         viTriHoaLoc = viTriThienLuong
         viTriHoaQuyen = viTriTuVi
-        viTriHoaKhoa = viTriThienPhu if school == "lac_viet" else viTriTaPhu
+        viTriHoaKhoa = viTriTaPhu
         viTriHoaKy = viTriVuKhuc
     elif canNam == 10:
         viTriHoaLoc = viTriPhaQuan
         viTriHoaQuyen = viTriCuMon
-        viTriHoaKhoa = vitriThaiDuong if school == "lac_viet" else viTriThaiAm
+        viTriHoaKhoa = viTriThaiAm
         viTriHoaKy = viTriThamLang
 
     diaBan.nhapSao(viTriHoaLoc, saoHoaLoc)

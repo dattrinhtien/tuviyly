@@ -524,8 +524,11 @@ def timTrangSinh(cucSo, school="dau_so"):
         raise Exception("Không tìm được cung an sao Trường sinh")
 
 
-def timHoaLinh(chiNamSinh, gioSinh, gioiTinh, amDuongNamSinh):
-    """Khởi cung Hỏa Tinh - Linh Tinh theo Tử Vi Đẩu Số Tân Biên (mục 8.6.3 tr.7)."""
+def timHoaLinh(chiNamSinh, gioSinh, gioiTinh, amDuongNamSinh, school="dau_so"):
+    """Khởi cung Hỏa Tinh - Linh Tinh.
+    - dau_so (Tân Biên mục 8.6.3): Hợi Mão Mùi khởi Hỏa Tinh ở Dần (3)
+    - lac_viet (Bộ Quy tắc mục C3): Hợi Mão Mùi khởi Hỏa Tinh ở Dậu (10)
+    """
     if chiNamSinh in [3, 7, 11]:  # Dần, Ngọ, Tuất
         khoiCungHoaTinh = 2  # Sửu
         khoiCungLinhTinh = 4  # Mão
@@ -536,7 +539,7 @@ def timHoaLinh(chiNamSinh, gioSinh, gioiTinh, amDuongNamSinh):
         khoiCungHoaTinh = 4  # Mão
         khoiCungLinhTinh = 11  # Tuất
     elif chiNamSinh in [12, 4, 8]:  # Hợi, Mão, Mùi
-        khoiCungHoaTinh = 3  # Dần
+        khoiCungHoaTinh = 10 if school == "lac_viet" else 3  # Dậu (Lạc Việt) / Dần (Tân Biên)
         khoiCungLinhTinh = 11  # Tuất
     else:
         raise Exception("Không thể khởi cung tìm Hỏa-Linh")
@@ -636,10 +639,23 @@ def timTuongTinh(chiNam):
         raise Exception("Không tìm được Tướng Tinh")
 
 
-def tinhGioMatTroiThuc(nn, tt, nnnn, clock_hour, clock_minute, longitude=105.85, timezone=7.0, duongLich=True):
-    """Tính Giờ Mặt Trời Thực (True Solar Time) theo công thức thiên văn chuẩn.
-    - Equation of Time (phút) + 4 * (kinh_do - 15 * mui_gio)
-    - Quy đổi ra giờ Địa Chi (1..12), điều chỉnh ngày nếu vượt qua 00:00, và cảnh báo Giờ khe (±10 phút quanh mốc đổi giờ).
+def tinhGioMatTroiThuc(
+    nn,
+    tt,
+    nnnn,
+    clock_hour,
+    clock_minute,
+    longitude=105.85,
+    timezone=7.0,
+    duongLich=True,
+    use_true_solar_time=False,
+    birth_region=None,
+    use_historical_timezone=True,
+):
+    """Tầng giờ sinh theo Bộ Quy tắc Lạc Việt (Phần A: A1–A3):
+    giờ đồng hồ nơi sinh -> Lớp 1 (múi giờ pháp định lịch sử, mặc định BẬT)
+    -> Lớp 2 (giờ mặt trời thật: lệch kinh độ + phương trình thời gian, mặc định TẮT)
+    -> canh giờ -> Dạ Tý (23:00–23:59 cộng thêm 1 ngày âm) -> ngày sinh hiệu lực.
     """
     if duongLich:
         s_day, s_month, s_year = nn, tt, nnnn
@@ -649,41 +665,74 @@ def tinhGioMatTroiThuc(nn, tt, nnnn, clock_hour, clock_minute, longitude=105.85,
     base_date = datetime.date(s_year, s_month, s_day)
     day_of_year = base_date.timetuple().tm_yday
 
-    # Phương trình Thời gian (Equation of Time) tính theo phút
+    # Lớp 1: Múi giờ pháp định lịch sử Việt Nam (01/04/1947 – 12/06/1975)
+    hist_start = datetime.date(1947, 4, 1)
+    hist_end = datetime.date(1975, 6, 12)
+    is_historical_period = hist_start <= base_date <= hist_end
+    legal_timezone = float(timezone)
+    hist_offset_minutes = 0.0
+
+    if use_historical_timezone and birth_region != "other" and is_historical_period:
+        if birth_region not in ("bac", "nam"):
+            raise ValueError(
+                "Sinh trong giai đoạn 01/04/1947 – 12/06/1975 bắt buộc chọn Miền Bắc hoặc Miền Nam "
+                "vì hai miền lệch múi giờ pháp định tới 1 tiếng (UTC+7 vs UTC+8)."
+            )
+        # Miền Nam dùng UTC+8 giai đoạn 01/04/1947–30/06/1955 và 01/01/1960–12/06/1975
+        nam_utc8_p1 = datetime.date(1947, 4, 1) <= base_date <= datetime.date(1955, 6, 30)
+        nam_utc8_p2 = datetime.date(1960, 1, 1) <= base_date <= datetime.date(1975, 6, 12)
+        if birth_region == "nam" and (nam_utc8_p1 or nam_utc8_p2):
+            legal_timezone = 8.0
+            hist_offset_minutes = -60.0  # Quy đồng hồ UTC+8 về giờ chuẩn Đông Dương UTC+7
+        else:
+            legal_timezone = 7.0
+            hist_offset_minutes = 0.0
+    elif birth_region != "other":
+        legal_timezone = 7.0
+        # Nếu người dùng vẫn chọn tay UTC+8 ngoài giai đoạn lịch sử thì quy về UTC+7
+        hist_offset_minutes = (7.0 - float(timezone)) * 60.0 if float(timezone) != 7.0 else 0.0
+
+    # Lớp 2: Giờ Mặt Trời Thực (Phương trình thời gian + Lệch kinh độ) — MẶC ĐỊNH TẮT
     b_rad = 2.0 * math.pi * (day_of_year - 81) / 365.0
     eot_minutes = 9.87 * math.sin(2.0 * b_rad) - 7.53 * math.cos(b_rad) - 1.5 * math.sin(b_rad)
 
-    # Độ lệch kinh độ so với kinh tuyến chuẩn múi giờ (15° mỗi giờ)
-    lon_offset_minutes = 4.0 * (longitude - 15.0 * timezone)
-    total_offset_minutes = eot_minutes + lon_offset_minutes
+    ref_meridian = 105.0 if birth_region != "other" else 15.0 * legal_timezone
+    lon_offset_minutes = 4.0 * (longitude - ref_meridian)
+    solar_offset_minutes = (eot_minutes + lon_offset_minutes) if use_true_solar_time else 0.0
+    total_offset_minutes = hist_offset_minutes + solar_offset_minutes
 
     clock_total = clock_hour * 60 + clock_minute
-    solar_total_raw = clock_total + total_offset_minutes
+    adjusted_total_raw = clock_total + total_offset_minutes
 
     day_shift = 0
-    if solar_total_raw < 0:
+    if adjusted_total_raw < 0:
         day_shift = -1
-    elif solar_total_raw >= 1440:
+    elif adjusted_total_raw >= 1440:
         day_shift = 1
 
-    solar_total = int(round(solar_total_raw)) % 1440
-    solar_hour = solar_total // 60
-    solar_minute = solar_total % 60
-
-    # Nếu Giờ Mặt Trời Thực vượt qua 00:00, điều chỉnh ngày sinh tương ứng
-    adjusted_solar_date = base_date + datetime.timedelta(days=day_shift)
-    if duongLich:
-        eff_day, eff_month, eff_year = adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year
-    else:
-        eff_day, eff_month, eff_year, _ = S2L(
-            adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year, timeZone=int(round(timezone))
-        )
+    adjusted_total = int(round(adjusted_total_raw)) % 1440
+    solar_hour = adjusted_total // 60
+    solar_minute = adjusted_total % 60
 
     # Quy đổi sang Giờ Địa Chi (1=Tý 23:00-00:59, 2=Sửu 01:00-02:59, ...)
     chi_gio = ((solar_hour + 1) // 2) % 12 + 1
 
+    # A3 · Dạ Tý: 23:00–23:59 thuộc NGÀY ÂM HÔM SAU (tính SAU khi hiệu chỉnh giờ); 00:00–00:59 giữ nguyên ngày
+    is_da_ty = solar_hour == 23
+    if is_da_ty:
+        day_shift += 1
+
+    adjusted_solar_date = base_date + datetime.timedelta(days=day_shift)
+    eff_tz = 7 if birth_region != "other" else int(round(legal_timezone))
+    if duongLich:
+        eff_day, eff_month, eff_year = adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year
+    else:
+        eff_day, eff_month, eff_year, _ = S2L(
+            adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year, timeZone=eff_tz
+        )
+
     # Kiểm tra Giờ khe (trong phạm vi ±10 phút quanh mốc đổi giờ lẻ: 01:00, 03:00, ..., 23:00)
-    dist_after_boundary = (solar_total + 60) % 120
+    dist_after_boundary = (adjusted_total + 60) % 120
     dist_to_boundary = min(dist_after_boundary, 120 - dist_after_boundary)
     is_gio_khe = dist_to_boundary <= 10
     gio_khe_neighbor = None
@@ -699,15 +748,21 @@ def tinhGioMatTroiThuc(nn, tt, nnnn, clock_hour, clock_minute, longitude=105.85,
         "effective_month": eff_month,
         "effective_year": eff_year,
         "day_shift": day_shift,
+        "is_da_ty": is_da_ty,
         "chi_gio": chi_gio,
         "chi_gio_ten": diaChi[chi_gio]["tenChi"],
         "clock_time": f"{clock_hour:02d}:{clock_minute:02d}",
         "solar_time": f"{solar_hour:02d}:{solar_minute:02d}",
+        "use_true_solar_time": use_true_solar_time,
+        "use_historical_timezone": use_historical_timezone,
+        "birth_region": birth_region,
+        "legal_timezone": legal_timezone,
+        "hist_offset_minutes": round(hist_offset_minutes, 1),
         "eot_minutes": round(eot_minutes, 1),
         "lon_offset_minutes": round(lon_offset_minutes, 1),
         "total_offset_minutes": round(total_offset_minutes, 1),
         "longitude": longitude,
-        "timezone": timezone,
+        "timezone": legal_timezone,
         "is_gio_khe": is_gio_khe,
         "gio_khe_neighbor": gio_khe_neighbor,
     }
