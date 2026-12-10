@@ -1,24 +1,37 @@
 'use client';
 
-import type { InterpretMode } from '../../types/tuvi';
+import type { ChatMessage, InterpretMode, PanelTab } from '../../types/tuvi';
+import ChartChatPanel from './ChartChatPanel';
 import MarkdownRenderer from './MarkdownRenderer';
 
 interface InterpretationTabsProps {
-  activeTab: InterpretMode;
+  activeTab: PanelTab;
   interpretations: { general: string | null; medical: string | null };
   aiLoading: { general: boolean; medical: boolean };
-  onTabChange: (tab: InterpretMode) => void;
+  chatMessages: ChatMessage[];
+  chatLoading: boolean;
+  chartLabel: string;
+  onTabChange: (tab: PanelTab) => void;
   onInterpret: (mode: InterpretMode) => void;
+  onSendChat: (question: string) => void;
+  onClearChat: () => void;
 }
 
 export default function InterpretationTabs({
   activeTab,
   interpretations,
   aiLoading,
+  chatMessages,
+  chatLoading,
+  chartLabel,
   onTabChange,
   onInterpret,
+  onSendChat,
+  onClearChat,
 }: InterpretationTabsProps) {
   const isGeneral = activeTab === 'general';
+  const isMedical = activeTab === 'medical';
+  const isChat = activeTab === 'chat';
   const content = isGeneral ? interpretations.general : interpretations.medical;
   const isLoading = isGeneral ? aiLoading.general : aiLoading.medical;
 
@@ -28,34 +41,56 @@ export default function InterpretationTabs({
         <button
           type="button"
           onClick={() => onTabChange('general')}
-          className={`flex-1 py-3 px-4 text-center font-serif font-bold text-sm sm:text-base md:text-lg transition-all flex items-center justify-center gap-2 border-b-2 ${
+          className={`flex-1 py-3 px-2 sm:px-4 text-center font-serif font-bold text-xs sm:text-sm md:text-base transition-all flex items-center justify-center gap-1.5 border-b-2 ${
             isGeneral
               ? 'border-[#8b0000] text-[#8b0000] bg-white shadow-sm'
               : 'border-transparent text-gray-600 hover:text-[#8b0000] hover:bg-white/50'
           }`}
         >
           <span>📜</span>
-          <span>Luận Giải Tổng Quan &amp; Vận Mệnh</span>
-          {interpretations.general && <span className="w-2 h-2 rounded-full bg-emerald-500 ml-1" />}
+          <span>Tổng Quan &amp; Vận Mệnh</span>
+          {interpretations.general && <span className="w-2 h-2 rounded-full bg-emerald-500 ml-0.5" />}
         </button>
 
         <button
           type="button"
           onClick={() => onTabChange('medical')}
-          className={`flex-1 py-3 px-4 text-center font-serif font-bold text-sm sm:text-base md:text-lg transition-all flex items-center justify-center gap-2 border-b-2 ${
-            !isGeneral
+          className={`flex-1 py-3 px-2 sm:px-4 text-center font-serif font-bold text-xs sm:text-sm md:text-base transition-all flex items-center justify-center gap-1.5 border-b-2 ${
+            isMedical
               ? 'border-[#8b0000] text-[#8b0000] bg-white shadow-sm'
               : 'border-transparent text-gray-600 hover:text-[#8b0000] hover:bg-white/50'
           }`}
         >
           <span>🌿</span>
-          <span>Luận Giải Y Lý &amp; Sức Khỏe Đông Y</span>
-          {interpretations.medical && <span className="w-2 h-2 rounded-full bg-emerald-500 ml-1" />}
+          <span>Y Lý &amp; Sức Khỏe</span>
+          {interpretations.medical && <span className="w-2 h-2 rounded-full bg-emerald-500 ml-0.5" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onTabChange('chat')}
+          className={`flex-1 py-3 px-2 sm:px-4 text-center font-serif font-bold text-xs sm:text-sm md:text-base transition-all flex items-center justify-center gap-1.5 border-b-2 ${
+            isChat
+              ? 'border-[#8b0000] text-[#8b0000] bg-white shadow-sm'
+              : 'border-transparent text-gray-600 hover:text-[#8b0000] hover:bg-white/50'
+          }`}
+        >
+          <span>💬</span>
+          <span>Hỏi Đáp AI</span>
+          {chatMessages.length > 0 && <span className="w-2 h-2 rounded-full bg-amber-500 ml-0.5" />}
         </button>
       </div>
 
       <div className="p-6 md:p-8 min-h-[300px]">
-        {!content && !isLoading ? (
+        {isChat ? (
+          <ChartChatPanel
+            messages={chatMessages}
+            loading={chatLoading}
+            chartLabel={chartLabel}
+            onSend={onSendChat}
+            onClear={onClearChat}
+          />
+        ) : !content && !isLoading ? (
           <div className="flex flex-col items-center py-10 text-center space-y-4">
             <p className="text-gray-600 max-w-xl font-serif text-base leading-relaxed">
               {isGeneral
@@ -64,7 +99,7 @@ export default function InterpretationTabs({
             </p>
             <button
               type="button"
-              onClick={() => onInterpret(activeTab)}
+              onClick={() => onInterpret(isGeneral ? 'general' : 'medical')}
               className={`${
                 isGeneral ? 'bg-[#8b0000] hover:bg-black' : 'bg-emerald-800 hover:bg-emerald-950'
               } text-white px-8 py-3.5 rounded-full font-bold text-base shadow-md transition-all transform hover:scale-105 uppercase tracking-wider flex items-center gap-2`}
@@ -106,7 +141,7 @@ export default function InterpretationTabs({
               {!isLoading && (
                 <button
                   type="button"
-                  onClick={() => onInterpret(activeTab)}
+                  onClick={() => onInterpret(isGeneral ? 'general' : 'medical')}
                   className={`text-xs ${isGeneral ? 'text-[#8b0000]' : 'text-emerald-800'} hover:underline flex items-center gap-1`}
                 >
                   🔄 Luận giải lại
@@ -114,7 +149,7 @@ export default function InterpretationTabs({
               )}
             </div>
             <div className="mt-4">
-              <MarkdownRenderer content={content || ''} mode={activeTab} />
+              <MarkdownRenderer content={content || ''} mode={isGeneral ? 'general' : 'medical'} />
             </div>
             {!isGeneral && (
               <div className="mt-8 pt-4 border-t border-gray-100 text-[11px] text-gray-500 italic text-center">

@@ -19,7 +19,7 @@ from lasotuvi.AmDuong import (
 from lasotuvi.App import lapDiaBan
 from lasotuvi.DiaBan import dacTinhSao, diaBan
 from lasotuvi.Sao import saoLiemTrinh, saoThienPhu
-from interpret import check_rate_limit
+from interpret import ChatMessage, build_chat_prompt, check_rate_limit
 from tuvi import TuViInput, get_tuvi
 
 
@@ -179,6 +179,47 @@ class TestLacVietRulebook(unittest.TestCase):
         allowed, retry = check_rate_limit(test_ip, limit=3, window_seconds=60)
         self.assertFalse(allowed)
         self.assertGreater(retry, 0)
+
+    def test_dai_han_tieu_han_nguyet_han_and_chat_prompt(self):
+        """B9, D1, D2 + Chat AI: Đại hạn, Tiểu hạn, Nguyệt hạn và prompt hỏi đáp bám sát lá số."""
+        res = asyncio.run(
+            get_tuvi(
+                TuViInput(
+                    name="Test Chat",
+                    birth_year=1990,  # Canh Ngọ (Dần-Ngọ-Tuất -> Tiểu hạn khởi tại Thìn=5)
+                    birth_month=5,
+                    birth_day=10,
+                    clock_hour=9,
+                    clock_minute=30,
+                    birth_region="bac",
+                    gender="nam",
+                    school="lac_viet",
+                    viewing_year=2026,
+                )
+            )
+        )
+        self.assertTrue(res["success"])
+        d = res["data"]
+        # Đại hạn: 12 cung có đủ 12 mốc cách nhau 10 năm
+        dai_hans = sorted(c["dai_han"] for c in d["cung"].values())
+        self.assertEqual(len(set(dai_hans)), 12)
+        self.assertEqual(dai_hans[1] - dai_hans[0], 10)
+        # Tiểu hạn: Canh Ngọ (Dần-Ngọ-Tuất) -> năm Ngọ khởi tại Thìn (cung 5)
+        self.assertEqual(d["cung"]["5"]["tieu_han"], "Ngọ")
+        # Nguyệt hạn: Thái Tuế Lưu Nguyệt -> Th.1 ở Dần (3)
+        self.assertEqual(d["cung"]["3"]["nguyet_han"], "Th.1")
+
+        prompt = build_chat_prompt(
+            thien_ban=d["thien_ban"],
+            cung_info="test cung",
+            structural_info="test struct",
+            luu_nien=d["luu_nien"],
+            ung_ky=d["ung_ky"],
+            history=[ChatMessage(role="user", content="Chào thầy")],
+            question="Năm nay công việc thế nào?",
+        )
+        self.assertIn("Năm nay công việc thế nào?", prompt)
+        self.assertIn("Bính Ngọ", prompt)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+export const maxDuration = 120;
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const xff = req.headers.get("x-forwarded-for");
+    if (xff) {
+      headers["X-Forwarded-For"] = xff;
+    }
+
+    const backendRes = await fetch("http://127.0.0.1:8000/api/chat/stream", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    if (backendRes.ok && backendRes.body) {
+      return new Response(backendRes.body, {
+        status: backendRes.status,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+        },
+      });
+    }
+
+    const data = await backendRes.json();
+    const retryAfter = backendRes.headers.get("retry-after");
+    return Response.json(data, {
+      status: backendRes.status,
+      headers: retryAfter ? { "Retry-After": retryAfter } : undefined,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to reach chat backend";
+    return Response.json({ success: false, error: message }, { status: 500 });
+  }
+}

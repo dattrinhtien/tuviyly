@@ -5,6 +5,13 @@ export type CalendarType = 'solar' | 'lunar';
 export type GenderType = 'nam' | 'nu';
 export type ChartVariant = 'primary' | 'neighbor';
 export type InterpretMode = 'general' | 'medical';
+export type PanelTab = 'general' | 'medical' | 'chat';
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+}
 
 export interface TuViFormData {
   name: string;

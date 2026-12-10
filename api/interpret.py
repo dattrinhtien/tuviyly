@@ -50,6 +50,17 @@ class InterpretInput(BaseModel):
     data: dict
     mode: Optional[str] = "general"  # "general" (Tổng quát) hoặc "medical" (Y lý sức khỏe)
 
+
+class ChatMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
+
+
+class ChatInput(BaseModel):
+    data: dict
+    question: str
+    history: list[ChatMessage] = []
+
 def format_cung_data(cung_dict: dict) -> str:
     """Định dạng dữ liệu 12 cung chi tiết gồm sao, can chi, tuần/triệt, thân, đại hạn, tiểu hạn"""
     lines = []
@@ -492,6 +503,120 @@ def interpret_tuvi(input_data: InterpretInput, request: Request):
         }
     except Exception as e:
         return {"success": False, "error": f"Lỗi hệ thống: {str(e)}"}
+
+
+def build_chat_prompt(
+    thien_ban: dict,
+    cung_info: str,
+    structural_info: str,
+    luu_nien: Optional[dict],
+    ung_ky: Optional[dict],
+    history: list[ChatMessage],
+    question: str,
+) -> str:
+    current_year = datetime.now().year
+    nam_duong = thien_ban.get("nam_duong", current_year - 30)
+    tuoi_am = max(1, current_year - int(nam_duong) + 1)
+    school_ctx = build_school_context(thien_ban)
+
+    ln_str = ""
+    if luu_nien:
+        ln_str = f"\n- Năm đang xem hạn: {luu_nien.get('viewing_year')} ({luu_nien.get('can_chi')})"
+    uk_str = ""
+    if ung_ky:
+        uk_str = f"\n- Ứng kỳ Hóa Kỵ ({ung_ky.get('hoa_ky_cung')}): Năm {', '.join(ung_ky.get('chi_list', []))}"
+
+    history_lines = []
+    for msg in history[-10:]:
+        role_label = "Đương số hỏi" if msg.role == "user" else "Đại sư AI đáp"
+        history_lines.append(f"{role_label}: {msg.content[:800]}")
+    history_block = "\n".join(history_lines) if history_lines else "(Chưa có hội thoại trước đó)"
+
+    return f"""
+Bạn là bậc thầy uyên bác về Tử Vi Đẩu Số, Tử Vi Lạc Việt và Y Lý Đông Y.
+Đương số đang xem lá số trực tiếp và đặt câu hỏi cụ thể cho bạn.
+Năm hiện tại: {current_year} (tuổi mụ: {tuoi_am}).
+{school_ctx}
+
+THÔNG TIN THIÊN BÀN:
+- Họ tên: {thien_ban.get('ten')} | Giới tính: {thien_ban.get('gioi_tinh')} ({thien_ban.get('am_duong_nam_nu')})
+- Năm/Tháng/Ngày/Giờ: {thien_ban.get('nam_am')} ({thien_ban.get('nam_duong')}), tháng {thien_ban.get('thang_am')}, ngày {thien_ban.get('ngay_am')} ({thien_ban.get('ngay_sinh')}), giờ {thien_ban.get('gio_am')}
+- Bản Mệnh: {thien_ban.get('ban_menh')} | Cục: {thien_ban.get('cuc')} | {thien_ban.get('sinh_khac')}
+- Thân cư: {thien_ban.get('cung_than')} | Chủ Mệnh: {thien_ban.get('menh_chu')} ({thien_ban.get('menh_chu_cung', '')}) | Chủ Thân: {thien_ban.get('than_chu')} ({thien_ban.get('than_chu_cung', '')}){ln_str}{uk_str}
+
+CHI TIẾT 12 CUNG (ĐẠI HẠN, TIỂU HẠN, LƯU NIÊN):
+{cung_info}
+
+PHÂN TÍCH CẤU TRÚC LÁ SỐ:
+{structural_info}
+
+LỊCH SỬ HỘI THOẠI GẦN ĐÂY:
+{history_block}
+
+CÂU HỎI MỚI CỦA ĐƯƠNG SỐ:
+{question}
+
+YÊU CẦU TRẢ LỜI:
+1. Trả lời trực tiếp, sâu sắc, dễ hiểu bằng tiếng Việt (Markdown rõ ràng, có gạch đầu dòng).
+2. BẮT BUỘC bám đúng các sao, cung, Đại hạn, Tiểu hạn, 9 sao Lưu niên có trong dữ liệu lá số trên — tuyệt đối không bịa sao không có trên lá số.
+3. Nếu câu hỏi liên quan đến sức khỏe/bệnh lý, kết hợp góc nhìn Y lý Đông Y và nhắc tham vấn bác sĩ chuyên khoa cho vấn đề thực tế.
+4. Không lặp lại đề bài hay nội quy prompt; đi thẳng vào giải đáp.
+"""
+
+
+@app.post("/api/chat/stream")
+def chat_tuvi_stream(input_data: ChatInput, request: Request):
+    allowed, retry_after = check_rate_limit(_get_client_ip(request))
+    if not allowed:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+            content={
+                "success": False,
+                "error": f"Bạn đã gửi quá nhiều yêu cầu AI. Vui lòng thử lại sau {retry_after} giây.",
+            },
+        )
+
+    question = (input_data.question or "").strip()
+    if not question:
+        return JSONResponse(status_code=400, content={"success": False, "error": "Vui lòng nhập câu hỏi."})
+    if len(question) > 500:
+        return JSONResponse(status_code=400, content={"success": False, "error": "Câu hỏi tối đa 500 ký tự."})
+
+    api_key = _resolve_api_key()
+    if not api_key:
+        return JSONResponse(status_code=500, content={"success": False, "error": "Thiếu Gemini API Key."})
+
+    data = input_data.data
+    thien_ban = data.get("thien_ban", {})
+    cung_dict = data.get("cung", {})
+    cung_info = format_cung_data(cung_dict)
+    current_year = datetime.now().year
+    nam_duong = thien_ban.get("nam_duong", current_year - 30)
+    tuoi_am = max(1, current_year - int(nam_duong) + 1)
+    structural_info = format_structural_analysis(cung_dict, thien_ban, tuoi_am, "general")
+
+    prompt_text = build_chat_prompt(
+        thien_ban=thien_ban,
+        cung_info=cung_info,
+        structural_info=structural_info,
+        luu_nien=data.get("luu_nien"),
+        ung_ky=data.get("ung_ky"),
+        history=input_data.history,
+        question=question,
+    )
+    models_to_try = [
+        'gemini-3.8-flash',
+        'gemini-2.5-flash',
+        'gemini-flash-latest',
+        'gemini-2.5-pro',
+        'gemini-pro-latest',
+    ]
+    return StreamingResponse(
+        stream_via_requests(prompt_text, api_key, models_to_try),
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @app.post("/api/interpret/stream")

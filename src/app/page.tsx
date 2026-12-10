@@ -5,7 +5,9 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { VIETNAM_LOCATIONS } from '../lib/locations';
 import type {
   ChartVariant,
+  ChatMessage,
   InterpretMode,
+  PanelTab,
   RecentChartEntry,
   TuViChartData,
   TuViFormData,
@@ -44,11 +46,13 @@ export default function Home() {
   const [result, setResult] = useState<TuViChartData | null>(null);
   const [activeChartVariant, setActiveChartVariant] = useState<ChartVariant>('primary');
   const [showLuuNien, setShowLuuNien] = useState(true);
-  const [activeTab, setActiveTab] = useState<InterpretMode>('general');
+  const [activeTab, setActiveTab] = useState<PanelTab>('general');
   const [interpretations, setInterpretations] = useState<{ general: string | null; medical: string | null }>({
     general: null,
     medical: null,
   });
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatLoading, setChatLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState<{ general: boolean; medical: boolean }>({
     general: false,
@@ -81,6 +85,7 @@ export default function Home() {
     setError(null);
     setActiveChartVariant('primary');
     setInterpretations({ general: null, medical: null });
+    setChatMessages([]);
     setSelectedCung(null);
 
     try {
@@ -254,7 +259,72 @@ export default function Home() {
   const handleVariantSwitch = (variant: ChartVariant) => {
     setActiveChartVariant(variant);
     setInterpretations({ general: null, medical: null });
+    setChatMessages([]);
     setSelectedCung(null);
+  };
+
+  const handleSendChat = async (question: string) => {
+    if (!activeChart || chatLoading) return;
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: question,
+    };
+    const assistantId = `a-${Date.now() + 1}`;
+    const assistantMsg: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+    };
+    const historyToSend = chatMessages.map(({ role, content }) => ({ role, content }));
+
+    setChatMessages((prev) => [...prev, userMsg, assistantMsg]);
+    setChatLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          data: activeChart,
+          question,
+          history: historyToSend,
+        }),
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || contentType.includes('application/json')) {
+        const errData = (await response.json()) as { error?: string };
+        throw new Error(errData.error || `Không thể kết nối AI (HTTP ${response.status}).`);
+      }
+      if (!response.body) {
+        throw new Error('Trình duyệt không hỗ trợ đọc stream phản hồi AI.');
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let accumulated = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        accumulated += decoder.decode(value, { stream: true });
+        setChatMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, content: accumulated } : m))
+        );
+      }
+      accumulated += decoder.decode();
+      setChatMessages((prev) =>
+        prev.map((m) => (m.id === assistantId ? { ...m, content: accumulated } : m))
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Lỗi kết nối AI.';
+      setChatMessages((prev) =>
+        prev.map((m) => (m.id === assistantId ? { ...m, content: `> ⚠️ ${msg}` } : m))
+      );
+    } finally {
+      setChatLoading(false);
+    }
   };
 
   const handleInterpret = async (mode: InterpretMode) => {
@@ -362,8 +432,13 @@ export default function Home() {
                 activeTab={activeTab}
                 interpretations={interpretations}
                 aiLoading={aiLoading}
+                chatMessages={chatMessages}
+                chatLoading={chatLoading}
+                chartLabel={`${activeChart.thien_ban.ten} · ${activeChart.thien_ban.school_label} · Giờ ${activeChart.thien_ban.gio_am}`}
                 onTabChange={setActiveTab}
                 onInterpret={handleInterpret}
+                onSendChat={handleSendChat}
+                onClearChat={() => setChatMessages([])}
               />
             </>
           )}
