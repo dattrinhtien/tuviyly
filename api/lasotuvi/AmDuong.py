@@ -669,10 +669,11 @@ def tinhGioMatTroiThuc(
     hist_start = datetime.date(1947, 4, 1)
     hist_end = datetime.date(1975, 6, 12)
     is_historical_period = hist_start <= base_date <= hist_end
+    is_unknown_location = birth_region == "unknown"
     legal_timezone = float(timezone)
     hist_offset_minutes = 0.0
 
-    if use_historical_timezone and birth_region != "other" and is_historical_period:
+    if use_historical_timezone and birth_region not in ("other", "unknown") and is_historical_period:
         if birth_region not in ("bac", "nam"):
             raise ValueError(
                 "Sinh trong giai đoạn 01/04/1947 – 12/06/1975 bắt buộc chọn Miền Bắc hoặc Miền Nam "
@@ -731,18 +732,29 @@ def tinhGioMatTroiThuc(
             adjusted_solar_date.day, adjusted_solar_date.month, adjusted_solar_date.year, timeZone=eff_tz
         )
 
-    # Kiểm tra Giờ khe (trong phạm vi ±10 phút quanh mốc đổi giờ lẻ: 01:00, 03:00, ..., 23:00)
+    # Kiểm tra Giờ khe (±10 phút quanh mốc đổi giờ lẻ) HOẶC Không rõ nơi sinh (A4: lệch 1 tiếng -> dựng 2 lá số)
     dist_after_boundary = (adjusted_total + 60) % 120
     dist_to_boundary = min(dist_after_boundary, 120 - dist_after_boundary)
     is_gio_khe = dist_to_boundary <= 10
     gio_khe_neighbor = None
     gio_khe_neighbor_info = None
-    if is_gio_khe:
-        neighbor_raw = adjusted_total_raw - 20 if dist_after_boundary <= 10 else adjusted_total_raw + 20
+    if is_gio_khe or is_unknown_location:
+        if is_unknown_location:
+            # Không rõ nơi sinh -> coi như có thể lệch 1 tiếng (-60p, tương đương UTC+8 vs UTC+7)
+            neighbor_raw = adjusted_total_raw - 60
+        else:
+            neighbor_raw = adjusted_total_raw - 20 if dist_after_boundary <= 10 else adjusted_total_raw + 20
         n_day_shift = -1 if neighbor_raw < 0 else (1 if neighbor_raw >= 1440 else 0)
         n_total = int(round(neighbor_raw)) % 1440
         n_hour = n_total // 60
         n_chi_gio = ((n_hour + 1) // 2) % 12 + 1
+        # Nếu lệch -60p vẫn trùng canh giờ (vd: 08:30 -> 07:30 cùng giờ Thìn), dịch tiếp -120p sang canh kề
+        if is_unknown_location and n_chi_gio == chi_gio:
+            neighbor_raw = adjusted_total_raw - 120
+            n_day_shift = -1 if neighbor_raw < 0 else (1 if neighbor_raw >= 1440 else 0)
+            n_total = int(round(neighbor_raw)) % 1440
+            n_hour = n_total // 60
+            n_chi_gio = ((n_hour + 1) // 2) % 12 + 1
         n_is_da_ty = n_hour == 23
         if n_is_da_ty:
             n_day_shift += 1
@@ -777,6 +789,7 @@ def tinhGioMatTroiThuc(
         "use_true_solar_time": use_true_solar_time,
         "use_historical_timezone": use_historical_timezone,
         "birth_region": birth_region,
+        "is_unknown_location": is_unknown_location,
         "legal_timezone": legal_timezone,
         "hist_offset_minutes": round(hist_offset_minutes, 1),
         "eot_minutes": round(eot_minutes, 1),

@@ -2,10 +2,13 @@ import os
 import sys
 import json
 import time
+import threading
+from collections import defaultdict, deque
 from datetime import datetime
 from typing import Optional
 import requests
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -317,61 +320,203 @@ def generate_via_requests(prompt_text: str, api_key: str, models: list) -> str:
             continue
     raise Exception(last_err or "Không thể kết nối đến Gemini REST API")
 
-@app.post("/api/interpret")
-def interpret_tuvi(input_data: InterpretInput):
-    try:
-        api_key = (
-            os.getenv("GEMINI_API_KEY")
-            or os.getenv("GEMINI_API_KEY_TUVI_Y_HOC")
-            or GEMINI_API_KEY
-            or ""
-        ).strip()
+# Sliding-window IP rate limiter (chống spam AI API)
+_RATE_LIMIT_MAX = int(os.getenv("INTERPRET_RATE_LIMIT_MAX", "15"))
+_RATE_LIMIT_WINDOW = int(os.getenv("INTERPRET_RATE_LIMIT_WINDOW", "600"))  # 10 phút
+_rate_lock = threading.Lock()
+_rate_buckets: dict[str, deque] = defaultdict(deque)
 
+
+def check_rate_limit(client_ip: str, limit: int = _RATE_LIMIT_MAX, window_seconds: int = _RATE_LIMIT_WINDOW):
+    now = time.time()
+    with _rate_lock:
+        bucket = _rate_buckets[client_ip]
+        while bucket and now - bucket[0] > window_seconds:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            retry_after = max(1, int(window_seconds - (now - bucket[0])))
+            return False, retry_after
+        bucket.append(now)
+        return True, 0
+
+
+def _get_client_ip(request: Request) -> str:
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def _resolve_api_key() -> str:
+    return (
+        os.getenv("GEMINI_API_KEY")
+        or os.getenv("GEMINI_API_KEY_TUVI_Y_HOC")
+        or GEMINI_API_KEY
+        or ""
+    ).strip()
+
+
+def _prepare_prompt_and_models(input_data: InterpretInput):
+    data = input_data.data
+    mode = (input_data.mode or "general").lower()
+    thien_ban = data.get("thien_ban", {})
+    cung_dict = data.get("cung", {})
+
+    cung_info = format_cung_data(cung_dict)
+    current_year = datetime.now().year
+    nam_duong = thien_ban.get("nam_duong", current_year - 30)
+    tuoi_am = max(1, current_year - int(nam_duong) + 1)
+
+    structural_info = format_structural_analysis(cung_dict, thien_ban, tuoi_am, mode)
+    tan_bien_kb = retrieve_tan_bien_knowledge(cung_dict, mode)
+
+    if mode == "medical":
+        prompt_text = build_medical_prompt(
+            thien_ban, cung_info, structural_info, tan_bien_kb, current_year, tuoi_am
+        )
+    else:
+        prompt_text = build_general_prompt(
+            thien_ban, cung_info, structural_info, tan_bien_kb, current_year, tuoi_am
+        )
+
+    models_to_try = [
+        'gemini-3.8-flash',
+        'gemini-2.5-flash',
+        'gemini-flash-latest',
+        'gemini-2.5-pro',
+        'gemini-pro-latest'
+    ]
+    return mode, prompt_text, models_to_try
+
+
+def stream_via_requests(prompt_text: str, api_key: str, models_to_try: list):
+    headers = {"Content-Type": "application/json"}
+    last_err = None
+    for model_name in models_to_try:
+        clean_model = model_name.replace("models/", "")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{clean_model}:streamGenerateContent?alt=sse&key={api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": prompt_text}]}],
+            "generationConfig": {
+                "temperature": 0.4,
+                "maxOutputTokens": 12288,
+                "thinkingConfig": {"thinkingBudget": 1024},
+            },
+        }
+        try:
+            with requests.post(url, headers=headers, json=payload, timeout=120, stream=True) as res:
+                if res.status_code != 200 and ("thinkingConfig" in res.text or res.status_code == 400):
+                    payload["generationConfig"].pop("thinkingConfig", None)
+                    res2 = requests.post(url, headers=headers, json=payload, timeout=120, stream=True)
+                    if res2.status_code == 200:
+                        yielded = False
+                        for raw_line in res2.iter_lines(decode_unicode=True):
+                            if not raw_line or not raw_line.startswith("data:"):
+                                continue
+                            data_str = raw_line[5:].strip()
+                            if not data_str or data_str == "[DONE]":
+                                continue
+                            try:
+                                chunk = json.loads(data_str)
+                                parts = chunk.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                                for p in parts:
+                                    txt = p.get("text", "")
+                                    if txt:
+                                        yielded = True
+                                        yield txt
+                            except Exception:
+                                continue
+                        res2.close()
+                        if yielded:
+                            return
+                    else:
+                        last_err = f"{clean_model} (HTTP {res2.status_code})"
+                        res2.close()
+                        continue
+                elif res.status_code == 200:
+                    yielded = False
+                    for raw_line in res.iter_lines(decode_unicode=True):
+                        if not raw_line or not raw_line.startswith("data:"):
+                            continue
+                        data_str = raw_line[5:].strip()
+                        if not data_str or data_str == "[DONE]":
+                            continue
+                        try:
+                            chunk = json.loads(data_str)
+                            parts = chunk.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                            for p in parts:
+                                txt = p.get("text", "")
+                                if txt:
+                                    yielded = True
+                                    yield txt
+                        except Exception:
+                            continue
+                    if yielded:
+                        return
+                else:
+                    last_err = f"{clean_model} (HTTP {res.status_code})"
+                    if res.status_code in [429, 503]:
+                        time.sleep(1)
+        except Exception as e:
+            last_err = str(e)
+            continue
+    yield f"\n\n> ⚠️ Không thể kết nối đến Gemini AI: {last_err or 'Lỗi không xác định'}"
+
+
+@app.post("/api/interpret")
+def interpret_tuvi(input_data: InterpretInput, request: Request):
+    try:
+        allowed, retry_after = check_rate_limit(_get_client_ip(request))
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                headers={"Retry-After": str(retry_after)},
+                content={
+                    "success": False,
+                    "error": f"Bạn đã gửi quá nhiều yêu cầu luận giải AI. Vui lòng thử lại sau {retry_after} giây.",
+                },
+            )
+
+        api_key = _resolve_api_key()
         if not api_key:
             return {"success": False, "error": "Thiếu Gemini API Key. Vui lòng kiểm tra biến môi trường GEMINI_API_KEY trong file .env hoặc .env.local."}
 
-        data = input_data.data
-        mode = (input_data.mode or "general").lower()
-        thien_ban = data.get("thien_ban", {})
-        cung_dict = data.get("cung", {})
-
-        cung_info = format_cung_data(cung_dict)
-        
-        # Tính toán tuổi âm và năm hiện tại
-        current_year = datetime.now().year
-        nam_duong = thien_ban.get("nam_duong", current_year - 30)
-        tuoi_am = max(1, current_year - int(nam_duong) + 1)
-
-        # Tính toán cấu trúc Tam Phương Tứ Chính, Giáp cung, Lưu Đại Hạn & truy xuất tri thức Tân Biên
-        structural_info = format_structural_analysis(cung_dict, thien_ban, tuoi_am, mode)
-        tan_bien_kb = retrieve_tan_bien_knowledge(cung_dict, mode)
-
-        # Xây dựng prompt theo chế độ
-        if mode == "medical":
-            prompt_text = build_medical_prompt(
-                thien_ban, cung_info, structural_info, tan_bien_kb, current_year, tuoi_am
-            )
-        else:
-            prompt_text = build_general_prompt(
-                thien_ban, cung_info, structural_info, tan_bien_kb, current_year, tuoi_am
-            )
-
-        # Ưu tiên gemini-3.8-flash hàng đầu
-        models_to_try = [
-            'gemini-3.8-flash',
-            'gemini-2.5-flash',
-            'gemini-flash-latest',
-            'gemini-2.5-pro',
-            'gemini-pro-latest'
-        ]
-
-        # Gọi REST API qua requests
+        mode, prompt_text, models_to_try = _prepare_prompt_and_models(input_data)
         interpretation = generate_via_requests(prompt_text, api_key, models_to_try)
         return {
-            "success": True, 
+            "success": True,
             "mode": mode,
-            "interpretation": interpretation
+            "interpretation": interpretation,
         }
-
     except Exception as e:
         return {"success": False, "error": f"Lỗi hệ thống: {str(e)}"}
+
+
+@app.post("/api/interpret/stream")
+def interpret_tuvi_stream(input_data: InterpretInput, request: Request):
+    allowed, retry_after = check_rate_limit(_get_client_ip(request))
+    if not allowed:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+            content={
+                "success": False,
+                "error": f"Bạn đã gửi quá nhiều yêu cầu luận giải AI. Vui lòng thử lại sau {retry_after} giây.",
+            },
+        )
+
+    api_key = _resolve_api_key()
+    if not api_key:
+        return JSONResponse(
+            status_code=500,
+            content={"success": False, "error": "Thiếu Gemini API Key."},
+        )
+
+    _, prompt_text, models_to_try = _prepare_prompt_and_models(input_data)
+    return StreamingResponse(
+        stream_via_requests(prompt_text, api_key, models_to_try),
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

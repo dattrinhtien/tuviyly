@@ -1,4 +1,4 @@
-export type BirthRegion = 'bac' | 'nam' | 'other';
+export type BirthRegion = 'bac' | 'nam' | 'other' | 'unknown';
 
 export interface BirthLocation {
   id: string;
@@ -72,5 +72,6 @@ export const VIETNAM_LOCATIONS: BirthLocation[] = [
   { id: 'vinhlong', name: 'Vĩnh Long', longitude: 105.97, timezone: 7, region: 'nam' },
   { id: 'vinhphuc', name: 'Vĩnh Phúc', longitude: 105.60, timezone: 7, region: 'bac' },
   { id: 'yenbai', name: 'Yên Bái', longitude: 104.87, timezone: 7, region: 'bac' },
+  { id: 'unknown', name: 'Không rõ nơi sinh (Cảnh báo lệch ±1 giờ)', longitude: 105.00, timezone: 7, region: 'unknown' },
   { id: 'custom', name: 'Tùy chỉnh (Nước ngoài / Kinh độ riêng)', longitude: 105.00, timezone: 7, region: 'other' },
 ];

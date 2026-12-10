@@ -253,9 +253,9 @@ async def get_tuvi(data: TuViInput):
             luu_nien=luu_nien,
         )
 
-        # Luật Giờ khe (PDF mục A4): tự động dựng song song lá số thứ 2 của canh giờ kề nhau
+        # Luật Giờ khe & Không rõ nơi sinh (PDF mục A4): tự động dựng song song lá số thứ 2 của canh giờ kề nhau
         neighbor_info = solar_info.get("gio_khe_neighbor_info")
-        if solar_info.get("is_gio_khe") and neighbor_info:
+        if (solar_info.get("is_gio_khe") or solar_info.get("is_unknown_location")) and neighbor_info:
             neighbor_solar_info = {
                 **solar_info,
                 "effective_day": neighbor_info["effective_day"],
