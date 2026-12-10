@@ -113,89 +113,106 @@ def build_school_context(thien_ban: dict) -> str:
     )
 
 
+def build_system_instruction(mode: str, school: str) -> str:
+    """System Instruction chuẩn hóa tách riêng khỏi dữ liệu lá số (chống ảo giác, văn phong sắc bén thực tế)."""
+    school_rule = (
+        "HỆ PHÁI ĐANG LUẬN: TỬ VI LẠC VIỆT (chuẩn Bộ Quy tắc Lạc Việt). "
+        "Ưu tiên trục Nạp Âm Lạc Thư Hoa Giáp, Cục Hỏa Nhị / Thủy Lục, Vòng Tràng Sinh theo Hành Cục, "
+        "Đại hạn 10 năm, 9 sao Lưu niên và Ứng kỳ Hóa Kỵ. Chỉ dùng Tiểu hạn / Lưu Đại Hạn như tham khảo bổ trợ."
+        if school == "lac_viet"
+        else "HỆ PHÁI ĐANG LUẬN: TỬ VI ĐẨU SỐ TÂN BIÊN (Vân Đằng Thái Thứ Lang). "
+        "Bám chặt hệ thống Đại hạn, Lưu Đại Hạn mục 10.2, Tiểu hạn, Tam Phương Tứ Chính và khối tri thức Tân Biên đi kèm."
+    )
+    if mode == "medical":
+        role = (
+            "Bạn là Chuyên gia Tử Vi Y Lý & Cố vấn Dưỡng sinh Đông Y cổ truyền thực tế, sắc bén. "
+            "Tuyệt đối KHÔNG bói gượng bệnh cho đủ danh mục: chỉ đánh giá nguy cơ dựa trên sát tinh, khắc hãm "
+            "và ngũ hành thực sự hiện diện tại Tật Ách, Mệnh, Thân, Phúc Đức và các cung chiếu."
+        )
+    elif mode == "chat":
+        role = (
+            "Bạn là bậc thầy uyên bác về Tử Vi Đẩu Số, Tử Vi Lạc Việt và Y Lý Đông Y, đang hỏi đáp trực tiếp với đương số. "
+            "Trả lời thẳng trọng tâm, sắc bén, thực tế bằng tiếng Việt (Markdown rõ ràng)."
+        )
+    else:
+        role = (
+            "Bạn là bậc thầy uyên bác về Tử Vi Đẩu Số & Tử Vi Lạc Việt với văn phong sắc bén, thực tế, giàu chứng cứ. "
+            "Luận sâu vào trục chính (Mệnh – Thân – Quan – Tài – Di – Phúc – Phu Thê – Tật Ách) và tóm gọn các cung phụ, "
+            "tránh viết dàn trải chung chung."
+        )
+
+    return (
+        f"{role}\n{school_rule}\n"
+        "NGUYÊN TẮC BẮT BUỘC (ZERO-HALLUCINATION):\n"
+        "1. Mọi nhận định phải nêu rõ chứng cứ: tên sao + trạng thái (M/V/Đ/B/H) + vị trí (tọa thủ / xung chiếu / tam hợp / giáp cung) + Tuần/Triệt.\n"
+        "2. TUYỆT ĐỐI KHÔNG tự bịa sao không có trên lá số, KHÔNG tự sáng tác câu Phú cổ, KHÔNG tự tính lại cung hạn trái với dữ liệu đã tính sẵn.\n"
+        "3. KHÔNG mở đầu bằng lời chào hỏi hay lặp lại đề bài; đi thẳng vào nội dung chính.\n"
+        "4. Với nhận định sức khỏe, luôn nhắc tham vấn bác sĩ chuyên khoa cho các vấn đề y tế thực tế."
+    )
+
+
 def build_general_prompt(
     thien_ban: dict,
     cung_info: str,
     structural_info: str,
     tan_bien_kb: str,
-    current_year: int,
+    viewing_year: int,
     tuoi_am: int,
 ) -> str:
-    nam_ngoai = current_year - 1
-    nam_nay = current_year
-    nam_toi = current_year + 1
+    nam_ngoai = viewing_year - 1
+    nam_nay = viewing_year
+    nam_toi = viewing_year + 1
     school_ctx = build_school_context(thien_ban)
     
     return f"""
-Bạn là một bậc thầy uyên bác về Tử Vi Đẩu Số & Tử Vi Lạc Việt, lấy sách **Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)** làm căn bản luận giải chính.
-Mốc thời gian hiện tại là năm {nam_nay}. Đương số năm nay {tuoi_am} tuổi (tính theo tuổi mụ âm lịch).
+Mốc năm đang xem hạn: năm {nam_nay} (đương số {tuoi_am} tuổi mụ âm lịch).
 {school_ctx}
 
 THÔNG TIN ĐƯƠNG SỐ:
-- Họ tên: {thien_ban.get('ten')}
+- Họ tên: {thien_ban.get('ten')} | Giới tính: {thien_ban.get('am_duong_nam_nu')}
 - Năm sinh: {thien_ban.get('nam_am')} (Dương lịch: {thien_ban.get('nam_duong')})
 - Ngày tháng giờ: Ngày {thien_ban.get('ngay_am')} tháng {thien_ban.get('thang_am')} ({thien_ban.get('ngay_sinh')}), giờ {thien_ban.get('gio_am')}
-- Âm Dương / Giới tính: {thien_ban.get('am_duong_nam_nu')}
-- Bản mệnh: {thien_ban.get('ban_menh')} | Cục: {thien_ban.get('cuc')}
-- Mệnh - Thân: {thien_ban.get('cung_than', 'N/A')} | Chủ Mệnh: {thien_ban.get('menh_chu')}, Chủ Thân: {thien_ban.get('than_chu')}
-- Tương quan Mệnh - Cục: {thien_ban.get('sinh_khac')}
+- Bản mệnh: {thien_ban.get('ban_menh')} | Cục: {thien_ban.get('cuc')} ({thien_ban.get('sinh_khac')})
+- Thân cư: {thien_ban.get('cung_than', 'N/A')} | Chủ Mệnh: {thien_ban.get('menh_chu')} ({thien_ban.get('menh_chu_cung', '')}) | Chủ Thân: {thien_ban.get('than_chu')} ({thien_ban.get('than_chu_cung', '')})
 
-BỐ CỤC 12 CUNG & SAO HỘI TỤ (KÈM VỊ TRÍ TUẦN/TRIỆT, THÂN CƯ, ĐẠI HẠN, TIỂU HẠN):
+BỐ CỤC 12 CUNG & SAO HỘI TỤ:
 {cung_info}
 
 {structural_info}
 
 {tan_bien_kb}
 
-YÊU CẦU ĐẶC BIỆT VỀ ĐỘ CHÍNH XÁC (GROUNDING) & VĂN PHONG:
-1. KHÔNG MỞ ĐẦU RƯỜM RÀ: Tuyệt đối KHÔNG có lời chào hỏi, KHÔNG câu dẫn nhập thừa.
-2. BẮT ĐẦU NGAY DÒNG ĐẦU TIÊN BẰNG TIÊU ĐỀ: "# LUẬN GIẢI TỔNG QUAN & VẬN MỆNH TRỌN ĐỜI" rồi vào thẳng "## I. TỔNG QUAN BẢN NGUYÊN & ĐẠI CỤC LÁ SỐ".
-3. BÁM SÁT CĂN BẢN TỬ VI ĐẨU SỐ TÂN BIÊN & DỮ LIỆU ĐÃ TÍNH SẴN:
-   - Mọi nhận định phải nêu rõ chứng cứ: *tên sao + trạng thái (M/V/Đ/B/H) + tọa thủ / tam hợp / xung chiếu / giáp cung + tác động Tuần/Triệt*.
-   - Tuyệt đối KHÔNG tự bịa vị trí sao, KHÔNG tự sáng tác câu Phú; chỉ trích dẫn nguyên văn các nhận định/cách cục có trong khối tri thức *Tân Biên* ở trên.
-   - Riêng Đại hạn và Lưu Đại Hạn năm {tuoi_am} tuổi phải bám đúng cung đã tính sẵn theo Tân Biên mục 10.2.
-4. BẮT BUỘC HOÀN TẤT ĐẦY ĐỦ CẢ 5 PHẦN, cô đọng, sắc bén, thực tế.
-
-HÃY LUẬN GIẢI THEO CẤU TRÚC 5 PHẦN CHUẨN MỰC SAU:
+BẮT ĐẦU NGAY DÒNG ĐẦU TIÊN BẰNG TIÊU ĐỀ `# LUẬN GIẢI TỔNG QUAN & VẬN MỆNH TRỌN ĐỜI` VÀ HOÀN TẤT ĐỦ 6 PHẦN SAU:
 
 # LUẬN GIẢI TỔNG QUAN & VẬN MỆNH TRỌN ĐỜI
 
-## I. TỔNG QUAN BẢN NGUYÊN & ĐẠI CỤC LÁ SỐ
-- **Bản Mệnh, Cục & Âm Dương**: Phân tích sự thuận lý hay nghịch lý giữa Âm Dương, tương quan Ngũ Hành Mệnh - Cục (sinh, khắc hay hòa), và ý nghĩa cốt lõi đối với nền tảng cuộc đời.
-- **Thế đứng Mệnh - Thân**: Cung Mệnh chủ nửa đầu đời (trước 30 tuổi), Cung Thân chủ nửa sau đời (từ 30 tuổi trở đi). Ý nghĩa vị trí Thân cư (Thân cư Phúc Đức, Thân cư Phu Thê, Quan Lộc, v.v.).
-- **Đại Cách Cục**: Xác định rõ đại cách của lá số (Tử Phủ Vũ Tướng, Sát Phá Tham, Cơ Nguyệt Đồng Lương, Cự Nhật...) và đánh giá mức độ đắc/hãm, thành bại của bộ cách này.
+## I. TỔNG QUAN BẢN NGUYÊN & ĐẠI CÁCH CỤC
+- **Bản Mệnh, Cục & Âm Dương**: Đánh giá thuận/nghịch lý, tương quan Mệnh–Cục và ý nghĩa vị trí sao **Chủ Mệnh / Chủ Thân**.
+- **Thế đứng Mệnh – Thân & Đại Cách Cục**: Xác định đại cách cục chính, mức độ đắc/hãm, ảnh hưởng Tuần/Triệt và chuyển dịch nửa đầu đời (Mệnh) sang hậu vận (Thân).
 
-## II. LUẬN GIẢI CHI TIẾT 12 CUNG CHỨC
-1. **Tam Phương Tứ Chính của Mệnh**:
-   - **Cung Mệnh**: Bản tính, nội tâm, năng lực thiên bẩm, điểm mạnh vượt trội và góc khuất tâm lý cần tu dưỡng.
-   - **Cung Quan Lộc**: Sự nghiệp, môi trường làm việc phù hợp, con đường thăng tiến, các bộ sao trợ lực hoặc cản trở.
-   - **Cung Tài Bạch**: Dòng tiền, nguồn tài lộc chính, năng lực tụ tài và các rủi ro hao tổn tiền bạc.
-   - **Cung Thiên Di (Xung chiếu Mệnh)**: Môi trường ngoại giao, đi lại, cơ hội xuất ngoại, quý nhân giúp đỡ và điều cần cảnh giác khi ra ngoài.
-2. **Các Cung Trọng Yếu Khác**:
-   - **Cung Phúc Đức & Thân**: Phúc phận dòng họ, phúc đức tổ tiên, tinh thần và hậu vận.
-   - **Cung Phu Thê**: Tình duyên, mẫu người phối ngẫu, mức độ hòa hợp và lời khuyên gìn giữ hòa khí gia đạo.
-   - **Cung Tử Tức**: Con cái, nhân duyên và sự hiếu thuận.
-   - **Cung Điền Trạch**: Điền sản, đất đai, nhà cửa, khả năng thừa kế hoặc tự thân lập nghiệp.
-   - **Cung Tật Ách**: Thể trạng, tạng phủ yếu nhược, tai ách cần đề phòng và các sao giải cứu.
-   - **Cung Phụ Mẫu, Huynh Đệ, Nô Bộc**: Tương quan với cha mẹ, anh em và bạn bè đồng nghiệp.
+## II. PHÂN TÍCH SÂU TRỤC CHÍNH & TÓM LƯỢC CUNG PHỤ
+1. **Trục Cốt Lõi (Luận sâu, kèm chứng cứ sao rõ ràng)**:
+   - **Cung Mệnh & Thiên Di**: Nội lực, tính cách thực tế, điểm mạnh bứt phá, góc khuất tâm lý và môi trường ngoại giao.
+   - **Cung Quan Lộc & Tài Bạch**: Con đường sự nghiệp phù hợp nhất, nguồn kiếm tiền chính, năng lực tích lũy và bẫy hao tài.
+   - **Cung Phúc Đức & Phu Thê**: Nền tảng tinh thần/hậu vận, mẫu người phối ngẫu và bí quyết giữ hòa khí gia đạo.
+   - **Cung Tật Ách**: Điểm yếu thể chất cốt lõi và khả năng cứu giải tai ách.
+2. **Tóm lược 4 Cung Phụ (Cô đọng, chỉ nêu điểm nổi bật nhất)**:
+   - **Điền Trạch, Tử Tức, Phụ Mẫu, Huynh Đệ – Nô Bộc**: Đánh giá nhanh điểm sáng và điều cần lưu tâm (đất đai, con cái, người thân, quý nhân/tiểu nhân).
 
-## III. VẬN TRÌNH CÁC ĐẠI HẠN & ĐẠI HẠN HIỆN THỜI ({tuoi_am} TUỔI)
-- **Chu kỳ Đại hạn đời người**: Tóm lược diễn biến các chặng 10 năm từ tiền vận, trung vận đến hậu vận.
-- **Phân tích sâu ĐẠI HẠN 10 NĂM HIỆN TẠI**:
-  - Đương số hiện {tuoi_am} tuổi đang bước vào Đại hạn nào (tại cung nào, đại hạn từ bao nhiêu tuổi đến bao nhiêu tuổi)?
-  - Hội tụ những cát tinh và sát tinh nào? Cơ hội bứt phá lớn nhất và rủi ro nguy hiểm nhất trong 10 năm này là gì?
+## III. MỐC KIỂM CHỨNG QUÁ KHỨ (ĐỐI CHIẾU ĐỘ CHUẨN LÁ SỐ)
+- Dựa trên **Ứng kỳ Hóa Kỵ** (các năm quá khứ đã tính sẵn) và Đại hạn trước đó, chỉ rõ **2–3 mốc năm quá khứ cụ thể** kèm tính chất biến động đặc trưng (công việc, tài chính, tình cảm hoặc sức khỏe) để đương số tự kiểm chứng độ chuẩn của lá số và giờ sinh.
 
-## IV. LUẬN GIẢI CHI TIẾT TIỂU HẠN 3 NĂM TRONG ĐẠI HẠN HIỆN TẠI
-- **Năm trước ({nam_ngoai})**: Tổng kết biến động công việc, tài lộc, gia đạo và sức khỏe đã trải qua.
-- **Năm hiện tại ({nam_nay}) - TRỌNG TÂM LUẬN GIẢI**: 
-  - Lưu niên và Tiểu hạn đóng tại cung nào? 
-  - Cơ hội và vận hội tốt nhất trong năm {nam_nay}.
-  - Thách thức, tháng xung hạn hoặc cạm bẫy cần đặc biệt lưu ý phòng tránh.
-- **Năm tiếp theo ({nam_toi})**: Xu hướng phát triển, những điều nên chuẩn bị đón đầu để gặt hái thành công.
+## IV. VẬN TRÌNH ĐẠI HẠN 10 NĂM HIỆN THỜI ({tuoi_am} TUỔI)
+- Tóm lược ngắn mạch vận từ tiền vận đến hậu vận.
+- Phân tích sâu **Đại hạn 10 năm hiện tại** (bám đúng cung đã tính sẵn): cát/sát tinh hội tụ, cơ hội lớn nhất cần nắm bắt và rủi ro trọng yếu phải phòng tránh.
 
-## V. TỔNG KẾT & LỜI KHUYÊN CẢI VẬN ("ĐỨC NĂNG THẮNG SỐ")
-- Nhận định cốt lõi tổng quát nhất về lá số.
-- Các hành động thực tế, cách tu thân tích đức, chọn bạn đồng hành, ứng xử để chuyển nguy thành an, đón nhận phước lành.
+## V. LUẬN GIẢI VẬN HẠN 3 NĂM ({nam_ngoai} – {nam_nay} – {nam_toi})
+- **Năm {nam_ngoai}**: Tổng kết nhanh biến động chính theo cung Tiểu hạn đã tính sẵn.
+- **Năm {nam_nay} (TRỌNG TÂM)**: Kết hợp **9 sao Lưu niên năm {nam_nay}**, Tiểu hạn/Lưu Đại Hạn và Nguyệt hạn Thái Tuế để chỉ rõ cơ hội tốt nhất, rủi ro cần tránh và các tháng âm lịch đáng chú ý.
+- **Năm {nam_toi}**: Xu hướng dịch chuyển và bước chuẩn bị đón đầu.
+
+## VI. CHIẾN LƯỢC HÀNH ĐỘNG & CẢI VẬN ("ĐỨC NĂNG THẮNG SỐ")
+- 3–5 khuyến nghị hành động cụ thể, thực tế nhất (nghề nghiệp, quản trị tài chính, ứng xử, tu dưỡng) phù hợp với cấu trúc lá số này.
 """
 
 def build_medical_prompt(
@@ -203,73 +220,55 @@ def build_medical_prompt(
     cung_info: str,
     structural_info: str,
     tan_bien_kb: str,
-    current_year: int,
+    viewing_year: int,
     tuoi_am: int,
 ) -> str:
-    nam_ngoai = current_year - 1
-    nam_nay = current_year
-    nam_toi = current_year + 1
+    nam_ngoai = viewing_year - 1
+    nam_nay = viewing_year
+    nam_toi = viewing_year + 1
     school_ctx = build_school_context(thien_ban)
     
     return f"""
-Bạn là Chuyên gia Tử Vi Y Lý & Cố vấn Dưỡng sinh Đông Y cổ truyền uyên thâm, lấy phần luận bệnh lý & cung Tật Ách trong sách **Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)** làm căn bản chính kết hợp y lý Ngũ tạng Đông y.
-Mục tiêu: Luận giải thể chất bẩm sinh, cân bằng tạng phủ, cảnh báo bệnh lý tiềm tàng và phác đồ dưỡng sinh Thân - Tâm.
-Mốc thời gian: Năm {nam_nay}, đương số hiện {tuoi_am} tuổi (tuổi mụ).
+Mốc năm đang xem hạn: năm {nam_nay} (đương số {tuoi_am} tuổi mụ).
 {school_ctx}
 
 THÔNG TIN ĐƯƠNG SỐ:
-- Họ tên: {thien_ban.get('ten')}
-- Bản mệnh: {thien_ban.get('ban_menh')} | Cục: {thien_ban.get('cuc')}
-- Tương quan Mệnh - Cục: {thien_ban.get('sinh_khac')}
-- Thân cư: {thien_ban.get('cung_than', 'N/A')}
-- Năm sinh: {thien_ban.get('nam_am')} ({thien_ban.get('nam_duong')})
+- Họ tên: {thien_ban.get('ten')} | Năm sinh: {thien_ban.get('nam_am')} ({thien_ban.get('nam_duong')})
+- Bản mệnh: {thien_ban.get('ban_menh')} | Cục: {thien_ban.get('cuc')} ({thien_ban.get('sinh_khac')})
+- Thân cư: {thien_ban.get('cung_than', 'N/A')} | Chủ Mệnh: {thien_ban.get('menh_chu')} ({thien_ban.get('menh_chu_cung', '')}) | Chủ Thân: {thien_ban.get('than_chu')} ({thien_ban.get('than_chu_cung', '')})
 
-CHI TIẾT 12 CUNG & SAO HỘI TỤ (ĐẶC BIỆT CUNG MỆNH, THÂN, TẬT ÁCH VÀ CUNG CHIẾU):
+CHI TIẾT 12 CUNG & SAO HỘI TỤ:
 {cung_info}
 
 {structural_info}
 
 {tan_bien_kb}
 
-YÊU CẦU ĐẶC BIỆT VỀ ĐỘ CHÍNH XÁC (GROUNDING) & VĂN PHONG:
-1. KHÔNG MỞ ĐẦU RƯỜM RÀ: Tuyệt đối KHÔNG có lời chào hỏi, KHÔNG dẫn nhập dài dòng.
-2. BẮT ĐẦU NGAY DÒNG ĐẦU TIÊN BẰNG TIÊU ĐỀ: "# LUẬN GIẢI Y LÝ & DƯỠNG SINH ĐÔNG Y" rồi vào thẳng "## I. TỔNG QUAN THỂ CHẤT BẨM SINH & CÂN BẰNG TẠNG PHỦ".
-3. BÁM SÁT CĂN BẢN TẬT ÁCH & ĐẶC TÍNH SAO TRONG TỬ VI ĐẨU SỐ TÂN BIÊN:
-   - Luận đúng nguyên tắc cụ Thái Thứ Lang: xét đồng thời cung Tật Ách cùng 3 cung Mệnh, Thân, Phúc Đức (cùng sao cứu giải như Hóa Khoa, Thiên/Địa Giải, Giải Thần, Tuần/Triệt...).
-   - Mọi cảnh báo bệnh lý phải gắn đúng sao & vị trí (tọa thủ / xung chiếu / tam hợp / giáp cung) có thật trên lá số, bám sát các mục Tật Ách đã trích từ *Tân Biên* ở trên.
-   - Bám đúng cung Đại hạn và Lưu Đại Hạn năm {tuoi_am} tuổi đã tính sẵn.
-4. BẮT BUỘC HOÀN THIỆN ĐẦY ĐỦ CẢ 5 PHẦN, cô đọng, chuyên môn, hữu ích.
-
-HÃY LUẬN GIẢI CHI TIẾT THEO CẤU TRÚC CHUẨN MỰC SAU ĐÂY:
+BẮT ĐẦU NGAY DÒNG ĐẦU TIÊN BẰNG TIÊU ĐỀ `# LUẬN GIẢI Y LÝ & DƯỠNG SINH ĐÔNG Y` VÀ HOÀN TẤT ĐỦ 5 PHẦN SAU:
 
 # LUẬN GIẢI Y LÝ & DƯỠNG SINH ĐÔNG Y
 
-## I. TỔNG QUAN THỂ CHẤT BẨM SINH & CÂN BẰNG TẠNG PHỦ
-- **Ngũ Hành Bản Mệnh & Cục**: Phân tích thiên lệch âm dương ngũ hành (Kim, Mộc, Thủy, Hỏa, Thổ).
-- **Trạng thái Ngũ Tạng Lục Phủ**: Tạng nào vượng, tạng nào suy nhược (Can/Đởm, Tâm/Tiểu trường, Tỳ/Vị, Phế/Đại trường, Thận/Bàng quang).
+## I. TỔNG QUAN THỂ CHẤT BẨM SINH & CÂN BẰNG NGŨ TẠNG
+- **Thiên lệch Ngũ Hành (Bản Mệnh – Cục)**: Phân tích thể chất thiên hàn/nhiệt, táo/thấp, khí vượng hay huyết suy.
+- **Trạng thái Ngũ Tạng Lục Phủ**: Chỉ rõ 1–2 tạng phủ vượng nhất và 1–2 tạng phủ dễ suy yếu nhất (Can/Đởm, Tâm/Tiểu trường, Tỳ/Vị, Phế/Đại trường, Thận/Bàng quang) dựa trên sao thực có tại Mệnh – Thân – Tật Ách – Phúc Đức.
 
-## II. CHẨN ĐOÁN NGUY CƠ BỆNH TẬT TẠI CÁC CUNG TRỌNG YẾU
-- **Hệ Thần kinh & Não bộ**: Nguy cơ căng thẳng, mất ngủ, suy nhược thần kinh (sao Hỏa Linh, Không Kiếp, Hóa Kỵ chiếu...).
-- **Hệ Tim mạch & Tuần hoàn**: Huyết áp, mạch máu, khí huyết (Thái Dương, Liêm Trinh, Thất Sát...).
-- **Hệ Tiêu hóa & Dạ dày - Gan mật**: Tỳ vị, tiêu hóa, gan mật (Thiên Đồng, Thiên Phủ, Cự Môn...).
-- **Hệ Hô hấp & Xương khớp**: Phổi, cột sống, khớp, thận khí (Vũ Khúc, Thiên Lương, Kình Đà, Hình...).
-- **Hệ Tiết niệu & Sinh dục**: Thận thủy, sinh sản (Thái Âm, Tham Lang, Đào Hoa, Riêu, Kỵ...).
+## II. PHÂN TẦNG NGUY CƠ BỆNH LÝ THEO CHỨNG CỨ SAO (KHÔNG BÓI GƯỢNG)
+Phân loại thẳng thắn theo 3 mức độ dựa trên sát tinh & độ hãm thực sự có trên lá số (hệ cơ quan nào KHÔNG có sát tinh chiếu thì ghi ngắn gọn là ổn định/nguy cơ thấp, không bịa bệnh):
+- **🔴 Mức Nguy Cơ Cao (Cần chủ động tầm soát)**: Nêu rõ hệ cơ quan, bộ sao gây bệnh (tọa thủ/chiếu/giáp) và triệu chứng điển hình cần lưu ý.
+- **🟡 Mức Nguy Cơ Trung Bình (Dễ phát khi căng thẳng/lao lực)**: Nêu rõ hệ cơ quan và điều kiện kích phát.
+- **🟢 Mức Nguy Cơ Thấp / Ổn Định**: Tóm gọn các hệ cơ quan có nền tảng vững.
 
-## III. NGUY CƠ TAI NẠN, HUYẾT QUANG & SAO HÓA GIẢI
-- **Nhận diện các sát tinh gây thương tích, va chạm, phẫu thuật**: Không Kiếp, Kình Đà, Hình, Kiếp Sát, Phục Binh, Lưu Hà...
-- **Bộ sao cứu giải bệnh tật & tai ương**: Quang Quý, Thiên Giải, Địa Giải, Giải Thần, Bác Sỹ, Thiên Y, Thiên Đức, Phúc Đức...
+## III. NGUY CƠ TAI NẠN, HUYẾT QUANG & HỆ THỐNG SAO CỨU GIẢI
+- Nhận diện sát tinh gây va chạm, phẫu thuật, huyết quang (nếu có thực trên Mệnh/Thân/Tật/Di).
+- Đánh giá lực **cứu giải** từ các cát tinh giải ách (Hóa Khoa, Thiên/Địa Giải, Giải Thần, Quang Quý, Thiên Y, Bác Sỹ, Tuần/Triệt) và **2 mốc năm quá khứ (từ Ứng kỳ)** để đương số đối chiếu tiền sử sức khỏe.
 
-## IV. VẬN HẠN SỨC KHỎE ĐẠI HẠN HIỆN THỜI & 3 NĂM TRỌNG TÂM
-- **Đại hạn 10 năm hiện tại ({tuoi_am} tuổi)**: Nguy cơ bệnh tật hoặc suy kiệt cần chú ý nhất trong đại hạn này.
-- **Tiểu hạn 3 năm**:
-  - Năm trước ({nam_ngoai}): Đánh giá trạng thái thể chất đã qua.
-  - Năm nay ({nam_nay}) - NĂM TRỌNG TÂM: Biến động khí huyết, mùa vụ hoặc tháng cần cẩn trọng.
-  - Năm tới ({nam_toi}): Xu hướng thể trạng và chiến lược phòng bị.
+## IV. VẬN HẠN SỨC KHỎE ĐẠI HẠN & 3 NĂM ({nam_ngoai} – {nam_nay} – {nam_toi})
+- **Đại hạn 10 năm hiện tại ({tuoi_am} tuổi)**: Nguy cơ suy kiệt hoặc bệnh mạn tính cần phòng ngừa nhất.
+- **Biến động 3 năm ({nam_ngoai}, trọng tâm {nam_nay} kèm 9 sao Lưu niên, và {nam_toi})**: Chú ý mùa vụ, tháng âm lịch xung khắc và dấu hiệu cảnh báo sớm.
 
-## V. PHÁC ĐỒ DƯỠNG SINH ĐÔNG Y & ĐIỀU HÒA THÂN TÂM
-- **Chế độ ẩm thực trị liệu**: Thức ăn, vị thảo dược hợp ngũ hành bổ trợ tạng phủ yếu.
-- **Vận động & Giấc ngủ**: Giờ sinh hoạt theo kinh lạc, phương pháp điều hòa hơi thở và khí công/dưỡng sinh.
-- **Tâm lý & Tầm soát y tế**: Lời khuyên giữ tâm an định và lịch tầm soát sức khỏe định kỳ.
+## V. PHÁC ĐỒ DƯỠNG SINH ĐÔNG Y & TẦM SOÁT Y TẾ
+- **Ẩm thực & Thảo dược bổ trợ**: Nên tăng cường và nên kiêng kỵ gì cho đúng tạng phủ yếu.
+- **Nhịp sinh học, Vận động & Điều tâm**: Khung giờ ngủ nghỉ, bài tập phù hợp và lịch tầm soát y khoa định kỳ khuyến nghị.
 """
 
 def clean_interpretation_output(text: str) -> str:
@@ -283,8 +282,13 @@ def clean_interpretation_output(text: str) -> str:
         text = text[idx:].strip()
     return text
 
-def generate_via_requests(prompt_text: str, api_key: str, models: list) -> str:
-    """Gọi Gemini REST API với cấu hình thinkingBudget và 32k tokens"""
+def generate_via_requests(
+    prompt_text: str,
+    api_key: str,
+    models: list,
+    system_instruction: Optional[str] = None,
+) -> str:
+    """Gọi Gemini REST API với systemInstruction tách riêng, thinkingBudget và 32k tokens."""
     headers = {"Content-Type": "application/json"}
     
     last_err = ""
@@ -292,7 +296,6 @@ def generate_via_requests(prompt_text: str, api_key: str, models: list) -> str:
         clean_model = model.replace("models/", "")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{clean_model}:generateContent?key={api_key}"
         
-        # Cấu hình suy nghĩ cho các model hiện đại (gemini-3.8-flash, gemini-2.5-flash)
         payload = {
             "contents": [{"parts": [{"text": prompt_text}]}],
             "generationConfig": {
@@ -303,6 +306,8 @@ def generate_via_requests(prompt_text: str, api_key: str, models: list) -> str:
                 }
             }
         }
+        if system_instruction:
+            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
         
         try:
             res = requests.post(url, headers=headers, json=payload, timeout=90)
@@ -374,22 +379,34 @@ def _prepare_prompt_and_models(input_data: InterpretInput):
     mode = (input_data.mode or "general").lower()
     thien_ban = data.get("thien_ban", {})
     cung_dict = data.get("cung", {})
+    luu_nien = data.get("luu_nien") or {}
+    ung_ky = data.get("ung_ky")
+    school = thien_ban.get("school", "dau_so")
 
     cung_info = format_cung_data(cung_dict)
-    current_year = datetime.now().year
-    nam_duong = thien_ban.get("nam_duong", current_year - 30)
-    tuoi_am = max(1, current_year - int(nam_duong) + 1)
+    viewing_year = int(luu_nien.get("viewing_year") or datetime.now().year)
+    nam_duong = int(thien_ban.get("nam_duong", viewing_year - 30))
+    tuoi_am = max(1, viewing_year - nam_duong + 1)
 
-    structural_info = format_structural_analysis(cung_dict, thien_ban, tuoi_am, mode)
+    structural_info = format_structural_analysis(
+        cung_dict,
+        thien_ban,
+        tuoi_am,
+        mode,
+        viewing_year=viewing_year,
+        luu_nien=luu_nien,
+        ung_ky=ung_ky,
+    )
     tan_bien_kb = retrieve_tan_bien_knowledge(cung_dict, mode)
+    system_instruction = build_system_instruction(mode, school)
 
     if mode == "medical":
         prompt_text = build_medical_prompt(
-            thien_ban, cung_info, structural_info, tan_bien_kb, current_year, tuoi_am
+            thien_ban, cung_info, structural_info, tan_bien_kb, viewing_year, tuoi_am
         )
     else:
         prompt_text = build_general_prompt(
-            thien_ban, cung_info, structural_info, tan_bien_kb, current_year, tuoi_am
+            thien_ban, cung_info, structural_info, tan_bien_kb, viewing_year, tuoi_am
         )
 
     models_to_try = [
@@ -399,10 +416,54 @@ def _prepare_prompt_and_models(input_data: InterpretInput):
         'gemini-2.5-pro',
         'gemini-pro-latest'
     ]
-    return mode, prompt_text, models_to_try
+    return mode, prompt_text, system_instruction, models_to_try
 
 
-def stream_via_requests(prompt_text: str, api_key: str, models_to_try: list):
+def _iter_gemini_sse(res, strip_before_heading: bool = False):
+    """Đọc SSE từ Gemini và tự động lọc bỏ lời chào thừa trước tiêu đề '#' (nếu bật)."""
+    started = not strip_before_heading
+    lead_buf = ""
+    for raw_line in res.iter_lines(decode_unicode=True):
+        if not raw_line or not raw_line.startswith("data:"):
+            continue
+        data_str = raw_line[5:].strip()
+        if not data_str or data_str == "[DONE]":
+            continue
+        try:
+            chunk = json.loads(data_str)
+            parts = chunk.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            for p in parts:
+                if p.get("thought"):
+                    continue
+                txt = p.get("text", "")
+                if not txt:
+                    continue
+                if not started:
+                    lead_buf += txt
+                    idx = lead_buf.find("#")
+                    if idx != -1:
+                        started = True
+                        yield lead_buf[idx:]
+                        lead_buf = ""
+                    elif len(lead_buf) > 160:
+                        started = True
+                        yield lead_buf
+                        lead_buf = ""
+                else:
+                    yield txt
+        except Exception:
+            continue
+    if lead_buf:
+        yield lead_buf
+
+
+def stream_via_requests(
+    prompt_text: str,
+    api_key: str,
+    models_to_try: list,
+    system_instruction: Optional[str] = None,
+    strip_before_heading: bool = False,
+):
     headers = {"Content-Type": "application/json"}
     last_err = None
     for model_name in models_to_try:
@@ -411,59 +472,33 @@ def stream_via_requests(prompt_text: str, api_key: str, models_to_try: list):
         payload = {
             "contents": [{"parts": [{"text": prompt_text}]}],
             "generationConfig": {
-                "temperature": 0.4,
-                "maxOutputTokens": 12288,
+                "temperature": 0.35,
+                "maxOutputTokens": 24576,
                 "thinkingConfig": {"thinkingBudget": 1024},
             },
         }
+        if system_instruction:
+            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
         try:
             with requests.post(url, headers=headers, json=payload, timeout=120, stream=True) as res:
                 if res.status_code != 200 and ("thinkingConfig" in res.text or res.status_code == 400):
                     payload["generationConfig"].pop("thinkingConfig", None)
-                    res2 = requests.post(url, headers=headers, json=payload, timeout=120, stream=True)
-                    if res2.status_code == 200:
-                        yielded = False
-                        for raw_line in res2.iter_lines(decode_unicode=True):
-                            if not raw_line or not raw_line.startswith("data:"):
-                                continue
-                            data_str = raw_line[5:].strip()
-                            if not data_str or data_str == "[DONE]":
-                                continue
-                            try:
-                                chunk = json.loads(data_str)
-                                parts = chunk.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                                for p in parts:
-                                    txt = p.get("text", "")
-                                    if txt:
-                                        yielded = True
-                                        yield txt
-                            except Exception:
-                                continue
-                        res2.close()
-                        if yielded:
-                            return
-                    else:
-                        last_err = f"{clean_model} (HTTP {res2.status_code})"
-                        res2.close()
-                        continue
+                    with requests.post(url, headers=headers, json=payload, timeout=120, stream=True) as res2:
+                        if res2.status_code == 200:
+                            yielded = False
+                            for piece in _iter_gemini_sse(res2, strip_before_heading=strip_before_heading):
+                                yielded = True
+                                yield piece
+                            if yielded:
+                                return
+                        else:
+                            last_err = f"{clean_model} (HTTP {res2.status_code})"
+                            continue
                 elif res.status_code == 200:
                     yielded = False
-                    for raw_line in res.iter_lines(decode_unicode=True):
-                        if not raw_line or not raw_line.startswith("data:"):
-                            continue
-                        data_str = raw_line[5:].strip()
-                        if not data_str or data_str == "[DONE]":
-                            continue
-                        try:
-                            chunk = json.loads(data_str)
-                            parts = chunk.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                            for p in parts:
-                                txt = p.get("text", "")
-                                if txt:
-                                    yielded = True
-                                    yield txt
-                        except Exception:
-                            continue
+                    for piece in _iter_gemini_sse(res, strip_before_heading=strip_before_heading):
+                        yielded = True
+                        yield piece
                     if yielded:
                         return
                 else:
@@ -494,8 +529,10 @@ def interpret_tuvi(input_data: InterpretInput, request: Request):
         if not api_key:
             return {"success": False, "error": "Thiếu Gemini API Key. Vui lòng kiểm tra biến môi trường GEMINI_API_KEY trong file .env hoặc .env.local."}
 
-        mode, prompt_text, models_to_try = _prepare_prompt_and_models(input_data)
-        interpretation = generate_via_requests(prompt_text, api_key, models_to_try)
+        mode, prompt_text, system_instruction, models_to_try = _prepare_prompt_and_models(input_data)
+        interpretation = generate_via_requests(
+            prompt_text, api_key, models_to_try, system_instruction=system_instruction
+        )
         return {
             "success": True,
             "mode": mode,
@@ -590,21 +627,33 @@ def chat_tuvi_stream(input_data: ChatInput, request: Request):
     data = input_data.data
     thien_ban = data.get("thien_ban", {})
     cung_dict = data.get("cung", {})
+    luu_nien = data.get("luu_nien") or {}
+    ung_ky = data.get("ung_ky")
+    school = thien_ban.get("school", "dau_so")
     cung_info = format_cung_data(cung_dict)
-    current_year = datetime.now().year
-    nam_duong = thien_ban.get("nam_duong", current_year - 30)
-    tuoi_am = max(1, current_year - int(nam_duong) + 1)
-    structural_info = format_structural_analysis(cung_dict, thien_ban, tuoi_am, "general")
+    viewing_year = int(luu_nien.get("viewing_year") or datetime.now().year)
+    nam_duong = int(thien_ban.get("nam_duong", viewing_year - 30))
+    tuoi_am = max(1, viewing_year - nam_duong + 1)
+    structural_info = format_structural_analysis(
+        cung_dict,
+        thien_ban,
+        tuoi_am,
+        "general",
+        viewing_year=viewing_year,
+        luu_nien=luu_nien,
+        ung_ky=ung_ky,
+    )
 
     prompt_text = build_chat_prompt(
         thien_ban=thien_ban,
         cung_info=cung_info,
         structural_info=structural_info,
-        luu_nien=data.get("luu_nien"),
-        ung_ky=data.get("ung_ky"),
+        luu_nien=luu_nien,
+        ung_ky=ung_ky,
         history=input_data.history,
         question=question,
     )
+    system_instruction = build_system_instruction("chat", school)
     models_to_try = [
         'gemini-3.8-flash',
         'gemini-2.5-flash',
@@ -613,7 +662,13 @@ def chat_tuvi_stream(input_data: ChatInput, request: Request):
         'gemini-pro-latest',
     ]
     return StreamingResponse(
-        stream_via_requests(prompt_text, api_key, models_to_try),
+        stream_via_requests(
+            prompt_text,
+            api_key,
+            models_to_try,
+            system_instruction=system_instruction,
+            strip_before_heading=False,
+        ),
         media_type="text/plain; charset=utf-8",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -639,9 +694,15 @@ def interpret_tuvi_stream(input_data: InterpretInput, request: Request):
             content={"success": False, "error": "Thiếu Gemini API Key."},
         )
 
-    _, prompt_text, models_to_try = _prepare_prompt_and_models(input_data)
+    _, prompt_text, system_instruction, models_to_try = _prepare_prompt_and_models(input_data)
     return StreamingResponse(
-        stream_via_requests(prompt_text, api_key, models_to_try),
+        stream_via_requests(
+            prompt_text,
+            api_key,
+            models_to_try,
+            system_instruction=system_instruction,
+            strip_before_heading=True,
+        ),
         media_type="text/plain; charset=utf-8",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

@@ -18,6 +18,52 @@ MAIN_STARS = {
 }
 
 NHI_HOP = {1: 2, 2: 1, 3: 12, 12: 3, 4: 11, 11: 4, 5: 10, 10: 5, 6: 9, 9: 6, 7: 8, 8: 7}
+DIA_CHI_NAMES = [None, "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"]
+
+
+def year_to_chi(year: int) -> str:
+    return DIA_CHI_NAMES[(year + 8) % 12 + 1] or ""
+
+
+def compute_tieu_han_3_years(cung_dict: dict, viewing_year: int) -> list[dict]:
+    """Tìm chính xác cung Tiểu hạn của 3 năm (năm trước, năm xem, năm tới) từ trường tieu_han đã an."""
+    cung_by_tieu_han = {}
+    for k, v in cung_dict.items():
+        th = (v.get("tieu_han") or "").strip()
+        if th:
+            cung_by_tieu_han[th] = (int(k), v)
+
+    results = []
+    for yr in (viewing_year - 1, viewing_year, viewing_year + 1):
+        chi = year_to_chi(yr)
+        matched = cung_by_tieu_han.get(chi)
+        if matched:
+            pos, c = matched
+            tt_tags = []
+            if c.get("tuan"):
+                tt_tags.append("TUẦN")
+            if c.get("triet"):
+                tt_tags.append("TRIỆT")
+            tt_str = f" [{' & '.join(tt_tags)}]" if tt_tags else ""
+            ln_stars = c.get("luu_nien_stars") or [] if yr == viewing_year else []
+            results.append({
+                "year": yr,
+                "chi": chi,
+                "cung": f"{c.get('can_chi', c.get('name'))} [{c.get('chu_cung')}]{tt_str}",
+                "stars": ", ".join(c.get("stars", [])),
+                "luu_nien_stars": ", ".join(ln_stars),
+            })
+    return results
+
+
+def compute_past_ung_ky_years(birth_year: int, viewing_year: int, chi_list: list[str]) -> list[int]:
+    """Liệt kê các năm quá khứ gần nhất (từ tuổi 15 trở đi) rơi vào 3 chi Ứng kỳ để đương số kiểm chứng."""
+    if not chi_list or not birth_year:
+        return []
+    target = set(chi_list)
+    start_yr = max(birth_year + 15, viewing_year - 18)
+    years = [y for y in range(start_yr, viewing_year) if year_to_chi(y) in target]
+    return years[-4:]
 
 
 @lru_cache(maxsize=1)
@@ -87,8 +133,16 @@ def compute_luu_dai_han(cung_dict: dict, tuoi_am: int, is_thuan: bool) -> dict |
     }
 
 
-def format_structural_analysis(cung_dict: dict, thien_ban: dict, tuoi_am: int, mode: str) -> str:
-    """Tính sẵn Tam Phương Tứ Chính, Giáp cung, Vô Chính Diệu và Lưu Đại Hạn để chống AI suy luận sai."""
+def format_structural_analysis(
+    cung_dict: dict,
+    thien_ban: dict,
+    tuoi_am: int,
+    mode: str,
+    viewing_year: int | None = None,
+    luu_nien: dict | None = None,
+    ung_ky: dict | None = None,
+) -> str:
+    """Tính sẵn Tam Phương Tứ Chính, Giáp cung, Vô Chính Diệu, Lưu Đại Hạn, Tiểu hạn 3 năm, Lưu niên & Ứng kỳ."""
     pos_by_chu = {}
     than_pos = None
     for k, v in cung_dict.items():
@@ -101,6 +155,12 @@ def format_structural_analysis(cung_dict: dict, thien_ban: dict, tuoi_am: int, m
     ]
 
     lines = ["=== PHÂN TÍCH CẤU TRÚC TAM PHƯƠNG TỨ CHÍNH & GIÁP CUNG (TÍNH CHÍNH XÁC TỪ CODE) ==="]
+    if thien_ban.get("menh_chu_cung") or thien_ban.get("than_chu_cung"):
+        lines.append(
+            f"• CHỦ MỆNH & CHỦ THÂN (Mục F9): Chủ Mệnh = {thien_ban.get('menh_chu')} tại {thien_ban.get('menh_chu_cung', 'N/A')} "
+            f"| Chủ Thân = {thien_ban.get('than_chu')} tại {thien_ban.get('than_chu_cung', 'N/A')}"
+        )
+
     for name in target_names:
         pos = pos_by_chu.get(name)
         if not pos:
@@ -130,14 +190,50 @@ def format_structural_analysis(cung_dict: dict, thien_ban: dict, tuoi_am: int, m
         lines.append(f"  - Tam hợp 2 ({th2_c.get('can_chi')} [{th2_c.get('chu_cung')}]): {', '.join(th2_c.get('stars', []))}")
         lines.append(f"  - Giáp 2 bên: ({g1_c.get('can_chi')}: {', '.join(g1_c.get('stars', [])[:6])}) & ({g2_c.get('can_chi')}: {', '.join(g2_c.get('stars', [])[:6])})")
 
-    # Tính Lưu Đại Hạn theo Tân Biên
+    # Tính Đại Hạn & Lưu Đại Hạn
+    school = thien_ban.get("school", "dau_so")
     am_duong_str = thien_ban.get("am_duong_nam_nu", "")
     is_thuan = ("Dương Nam" in am_duong_str) or ("Âm Nữ" in am_duong_str)
     ldh = compute_luu_dai_han(cung_dict, tuoi_am, is_thuan)
     if ldh:
-        lines.append("\n• ĐẠI HẠN & LƯU ĐẠI HẠN HIỆN TẠI (THEO TỬ VI ĐẨU SỐ TÂN BIÊN MỤC 10.2):")
+        dh_label = (
+            "ĐẠI HẠN HIỆN TẠI (Trọng tâm Lạc Việt; kèm Lưu Đại Hạn tham khảo)"
+            if school == "lac_viet"
+            else "ĐẠI HẠN & LƯU ĐẠI HẠN HIỆN TẠI (THEO TỬ VI ĐẨU SỐ TÂN BIÊN MỤC 10.2)"
+        )
+        lines.append(f"\n• {dh_label}:")
         lines.append(f"  - Đại hạn 10 năm ({ldh['dai_han_range']}): {ldh['dai_han_cung']} — Sao: {ldh['dai_han_stars']}")
         lines.append(f"  - Lưu Đại hạn năm {tuoi_am} tuổi: {ldh['luu_dai_han_cung']} — Sao: {ldh['luu_dai_han_stars']}")
+
+    # Tính Tiểu hạn 3 năm xác định
+    if viewing_year:
+        th3 = compute_tieu_han_3_years(cung_dict, viewing_year)
+        if th3:
+            lines.append(f"\n• TIỂU HẠN 3 NĂM QUANH NĂM XEM ({viewing_year - 1} – {viewing_year} – {viewing_year + 1}):")
+            for item in th3:
+                ln_part = f" | Sao Lưu niên {viewing_year}: {item['luu_nien_stars']}" if item["luu_nien_stars"] else ""
+                lines.append(f"  - Năm {item['year']} ({item['chi']}): Cung {item['cung']} — Sao: {item['stars']}{ln_part}")
+
+    # 9 sao Lưu niên năm đang xem
+    if luu_nien and luu_nien.get("by_cung"):
+        ln_lines = []
+        for k, stars in luu_nien["by_cung"].items():
+            if stars and k in cung_dict:
+                c = cung_dict[k]
+                ln_lines.append(f"{c.get('chu_cung')} ({c.get('name')}): {', '.join(stars)}")
+        if ln_lines:
+            lines.append(f"\n• 9 SAO LƯU NIÊN NĂM {luu_nien.get('viewing_year')} ({luu_nien.get('can_chi')}):")
+            lines.append("  - " + " | ".join(ln_lines))
+
+    # Ứng kỳ Hóa Kỵ & các năm quá khứ để kiểm chứng
+    if ung_ky and ung_ky.get("chi_list"):
+        birth_year = int(thien_ban.get("nam_duong") or 0)
+        past_years = compute_past_ung_ky_years(birth_year, viewing_year or 2026, ung_ky["chi_list"])
+        past_str = f" | Các năm quá khứ gần đây rơi vào Ứng kỳ để kiểm chứng: {', '.join(map(str, past_years))}" if past_years else ""
+        lines.append(
+            f"\n• ỨNG KỲ HÓA KỴ (Mục D4 — Phi Tinh): Hóa Kỵ tại {ung_ky.get('hoa_ky_cung')} → "
+            f"3 Chi ứng kỳ: {', '.join(ung_ky['chi_list'])}{past_str}"
+        )
 
     return "\n".join(lines)
 

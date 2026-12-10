@@ -19,7 +19,13 @@ from lasotuvi.AmDuong import (
 from lasotuvi.App import lapDiaBan
 from lasotuvi.DiaBan import dacTinhSao, diaBan
 from lasotuvi.Sao import saoLiemTrinh, saoThienPhu
-from interpret import ChatMessage, build_chat_prompt, check_rate_limit
+from interpret import (
+    ChatMessage,
+    InterpretInput,
+    _prepare_prompt_and_models,
+    build_chat_prompt,
+    check_rate_limit,
+)
 from tuvi import TuViInput, get_tuvi
 
 
@@ -220,6 +226,42 @@ class TestLacVietRulebook(unittest.TestCase):
         )
         self.assertIn("Năm nay công việc thế nào?", prompt)
         self.assertIn("Bính Ngọ", prompt)
+
+    def test_prompt_uses_viewing_year_system_instruction_and_risk_tiers(self):
+        """AI Prompt: dùng đúng viewing_year=2027, tách systemInstruction, tính sẵn Tiểu hạn 3 năm & phân tầng Y lý."""
+        res = asyncio.run(
+            get_tuvi(
+                TuViInput(
+                    name="Test 2027",
+                    birth_year=1990,
+                    birth_month=5,
+                    birth_day=10,
+                    clock_hour=9,
+                    clock_minute=30,
+                    birth_region="bac",
+                    gender="nam",
+                    school="lac_viet",
+                    viewing_year=2027,
+                )
+            )
+        )
+        self.assertTrue(res["success"])
+        d = res["data"]
+
+        mode_g, prompt_g, sys_g, _ = _prepare_prompt_and_models(InterpretInput(data=d, mode="general"))
+        self.assertEqual(mode_g, "general")
+        self.assertIn("TỬ VI LẠC VIỆT", sys_g)
+        self.assertIn("năm 2027", prompt_g)
+        self.assertIn("TIỂU HẠN 3 NĂM QUANH NĂM XEM (2026 – 2027 – 2028)", prompt_g)
+        self.assertIn("9 SAO LƯU NIÊN NĂM 2027", prompt_g)
+        self.assertIn("MỐC KIỂM CHỨNG QUÁ KHỨ", prompt_g)
+
+        mode_m, prompt_m, sys_m, _ = _prepare_prompt_and_models(InterpretInput(data=d, mode="medical"))
+        self.assertEqual(mode_m, "medical")
+        self.assertIn("KHÔNG bói gượng bệnh", sys_m)
+        self.assertIn("Mức Nguy Cơ Cao", prompt_m)
+        self.assertIn("Mức Nguy Cơ Trung Bình", prompt_m)
+        self.assertIn("Mức Nguy Cơ Thấp", prompt_m)
 
 
 if __name__ == "__main__":
