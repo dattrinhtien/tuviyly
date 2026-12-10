@@ -204,7 +204,7 @@ def dacTinhSao(viTriDiaBan, sao):
     maTranDacTinh = {
         1: ["Tử vi", "B", "Đ", "M", "B", "V", "M", "M", "Đ", "M", "B", "V",
             "B"],
-        2: ["Liêm trinh", "V", "Đ", "V", "H", "M", "H", "V", "Đ", "V", "H",
+        2: ["Liêm trinh", "V", "Đ", "V", "H", "M", "H", "M", "Đ", "V", "H",
             "M", "H"],
         3: ["Thiên đồng", "V", "H", "M", "Đ", "H", "Đ", "H", "H", "M", "H",
             "H", "Đ"],
@@ -214,6 +214,8 @@ def dacTinhSao(viTriDiaBan, sao):
             "H", "H"],
         6: ["Thiên cơ", "Đ", "Đ", "H", "M", "M", "V", "Đ", "Đ", "V", "M", "M",
             "H"],
+        7: ["Thiên phủ", "M", "B", "M", "B", "V", "Đ", "M", "Đ", "M", "B",
+            "V", "Đ"],
         8: ["Thái âm", "V", "Đ", "H", "H", "H", "H", "H", "Đ", "V", "M",
             "M", "M"],
         9: ["Tham lang", "H", "M", "Đ", "H", "V", "H", "H", "M", "Đ", "H",

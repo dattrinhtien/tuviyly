@@ -736,12 +736,33 @@ def tinhGioMatTroiThuc(
     dist_to_boundary = min(dist_after_boundary, 120 - dist_after_boundary)
     is_gio_khe = dist_to_boundary <= 10
     gio_khe_neighbor = None
+    gio_khe_neighbor_info = None
     if is_gio_khe:
-        if dist_after_boundary <= 10:
-            neighbor_chi = (chi_gio - 2) % 12 + 1
+        neighbor_raw = adjusted_total_raw - 20 if dist_after_boundary <= 10 else adjusted_total_raw + 20
+        n_day_shift = -1 if neighbor_raw < 0 else (1 if neighbor_raw >= 1440 else 0)
+        n_total = int(round(neighbor_raw)) % 1440
+        n_hour = n_total // 60
+        n_chi_gio = ((n_hour + 1) // 2) % 12 + 1
+        n_is_da_ty = n_hour == 23
+        if n_is_da_ty:
+            n_day_shift += 1
+        n_solar_date = base_date + datetime.timedelta(days=n_day_shift)
+        if duongLich:
+            n_day, n_month, n_year = n_solar_date.day, n_solar_date.month, n_solar_date.year
         else:
-            neighbor_chi = chi_gio % 12 + 1
-        gio_khe_neighbor = diaChi[neighbor_chi]["tenChi"]
+            n_day, n_month, n_year, _ = S2L(
+                n_solar_date.day, n_solar_date.month, n_solar_date.year, timeZone=eff_tz
+            )
+        gio_khe_neighbor = diaChi[n_chi_gio]["tenChi"]
+        gio_khe_neighbor_info = {
+            "effective_day": n_day,
+            "effective_month": n_month,
+            "effective_year": n_year,
+            "day_shift": n_day_shift,
+            "is_da_ty": n_is_da_ty,
+            "chi_gio": n_chi_gio,
+            "chi_gio_ten": gio_khe_neighbor,
+        }
 
     return {
         "effective_day": eff_day,
@@ -765,6 +786,44 @@ def tinhGioMatTroiThuc(
         "timezone": legal_timezone,
         "is_gio_khe": is_gio_khe,
         "gio_khe_neighbor": gio_khe_neighbor,
+        "gio_khe_neighbor_info": gio_khe_neighbor_info,
+    }
+
+
+def tinhSaoLuuNien(viewing_year):
+    """Tính 9 sao Lưu niên theo Năm đang xem (Bộ Quy tắc Lạc Việt mục C6).
+    - 6 sao bám Chi năm xem: L. Thái Tuế, L. Tang Môn, L. Bạch Hổ, L. Thiên Khốc, L. Thiên Hư, L. Thiên Mã.
+    - 3 sao bám Can năm xem: L. Lộc Tồn, L. Kình Dương, L. Đà La.
+    Trả về dict tách riêng khỏi lá số gốc.
+    """
+    can_xem = (viewing_year + 6) % 10 + 1
+    chi_xem = (viewing_year + 8) % 12 + 1
+    can_ten = thienCan[can_xem]["tenCan"]
+    chi_ten = diaChi[chi_xem]["tenChi"]
+
+    cung_map = {str(i): [] for i in range(1, 13)}
+
+    def add_star(pos, name):
+        cung_map[str(pos)].append(name)
+
+    # 6 sao bám Chi năm xem
+    add_star(chi_xem, "L. Thái Tuế")
+    add_star(dichCung(chi_xem, 2), "L. Tang Môn")
+    add_star(dichCung(chi_xem, 8), "L. Bạch Hổ")
+    add_star(dichCung(7, -chi_xem + 1), "L. Thiên Khốc")
+    add_star(dichCung(7, chi_xem - 1), "L. Thiên Hư")
+    add_star(timThienMa(chi_xem), "L. Thiên Mã")
+
+    # 3 sao bám Can năm xem
+    vi_tri_loc_ton = thienCan[can_xem]["vitriDiaBan"]
+    add_star(vi_tri_loc_ton, "L. Lộc Tồn")
+    add_star(dichCung(vi_tri_loc_ton, 1), "L. Kình Dương")
+    add_star(dichCung(vi_tri_loc_ton, -1), "L. Đà La")
+
+    return {
+        "viewing_year": viewing_year,
+        "can_chi": f"{can_ten} {chi_ten}",
+        "by_cung": cung_map,
     }
 
 

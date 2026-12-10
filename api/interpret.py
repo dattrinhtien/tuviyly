@@ -66,10 +66,12 @@ def format_cung_data(cung_dict: dict) -> str:
             
         dai_han = v.get('dai_han', '')
         tieu_han = v.get('tieu_han', '')
+        luu_nien_stars = v.get('luu_nien_stars') or []
+        ln_str = f" | Lưu niên: {', '.join(luu_nien_stars)}" if luu_nien_stars else ""
         
         tag_str = f" [{', '.join(tags)}]" if tags else ""
         han_str = f" (Đại hạn {dai_han}t, Tiểu hạn cung {tieu_han})" if dai_han or tieu_han else ""
-        lines.append(f"- Cung {can_chi or ten_cung} [{chu_cung}]{tag_str}{han_str}: {stars}")
+        lines.append(f"- Cung {can_chi or ten_cung} [{chu_cung}]{tag_str}{han_str}: {stars}{ln_str}")
     return "\n".join(lines)
 
 def build_school_context(thien_ban: dict) -> str:

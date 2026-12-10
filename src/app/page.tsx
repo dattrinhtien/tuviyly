@@ -76,9 +76,12 @@ export default function Home() {
     gender: 'nam',
     calendar_type: 'solar',
     school: 'dau_so' as TuViSchool,
+    viewing_year: new Date().getFullYear(),
   });
 
   const [result, setResult] = useState<any>(null);
+  const [activeChartVariant, setActiveChartVariant] = useState<'primary' | 'neighbor'>('primary');
+  const [showLuuNien, setShowLuuNien] = useState(true);
   const [activeTab, setActiveTab] = useState<'general' | 'medical'>('general');
   const [interpretations, setInterpretations] = useState<{ general: string | null; medical: string | null }>({
     general: null,
@@ -118,7 +121,7 @@ export default function Home() {
     }
     setFormData(prev => ({
       ...prev,
-      [name]: ['birth_year', 'birth_month', 'birth_day', 'clock_hour', 'clock_minute'].includes(name)
+      [name]: ['birth_year', 'birth_month', 'birth_day', 'clock_hour', 'clock_minute', 'viewing_year'].includes(name)
         ? parseInt(value) || 0
         : ['longitude', 'timezone'].includes(name)
           ? parseFloat(value) || 0
@@ -129,6 +132,7 @@ export default function Home() {
   const fetchChart = async (payload: typeof formData) => {
     setLoading(true);
     setError(null);
+    setActiveChartVariant('primary');
     setInterpretations({ general: null, medical: null });
     setSelectedCung(null);
 
@@ -152,6 +156,7 @@ export default function Home() {
           gender: payload.gender,
           calendar_type: payload.calendar_type,
           school: payload.school,
+          viewing_year: payload.viewing_year,
         }),
       });
 
@@ -182,8 +187,19 @@ export default function Home() {
     }
   };
 
+  const activeChart =
+    activeChartVariant === 'neighbor' && result?.neighbor_chart
+      ? result.neighbor_chart
+      : result;
+
+  const handleVariantSwitch = (variant: 'primary' | 'neighbor') => {
+    setActiveChartVariant(variant);
+    setInterpretations({ general: null, medical: null });
+    setSelectedCung(null);
+  };
+
   const handleInterpret = async (mode: 'general' | 'medical') => {
-    if (!result) return;
+    if (!activeChart) return;
     setAiLoading(prev => ({ ...prev, [mode]: true }));
     setError(null);
 
@@ -191,7 +207,7 @@ export default function Home() {
       const response = await fetch('/api/interpret', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: result, mode }),
+        body: JSON.stringify({ data: activeChart, mode }),
       });
       const data = await response.json();
       if (data.success) {
@@ -269,7 +285,7 @@ export default function Home() {
 
       <main className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-6">
         {/* Sidebar nhập thông tin */}
-        <div className="lg:w-80 flex-shrink-0">
+        <div className="lg:w-80 flex-shrink-0 print:hidden">
           <div className="medical-card p-5 bg-white border border-[#c5a059]/30 shadow-md">
             <h2 className="text-lg font-serif font-bold text-[#8b0000] border-b-2 border-[#8b0000] mb-4 pb-1 uppercase tracking-tight flex items-center justify-between">
               <span>Thông Tin Đương Số</span>
@@ -468,6 +484,22 @@ export default function Home() {
                 </div>
               )}
 
+              <div>
+                <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">
+                  Năm xem hạn (9 sao Lưu niên)
+                </label>
+                <input
+                  className="w-full border border-gray-300 p-2 text-sm rounded text-center bg-white"
+                  type="number"
+                  name="viewing_year"
+                  min={1900}
+                  max={2100}
+                  value={formData.viewing_year}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
               <button 
                 type="submit" 
                 disabled={loading} 
@@ -514,8 +546,47 @@ export default function Home() {
                 </div>
               )}
               {result.thien_ban.solar_time_info?.is_gio_khe && (
-                <div className="p-3 bg-orange-50 rounded border border-orange-300 text-xs text-orange-950 leading-relaxed">
-                  ⚠️ <strong>Cảnh báo Giờ Khe:</strong> Giờ hiệu chỉnh ({result.thien_ban.solar_time_info.solar_time}) nằm trong khoảng ±10 phút sát ranh giới giữa <strong>Giờ {result.thien_ban.solar_time_info.chi_gio_ten}</strong> và <strong>Giờ {result.thien_ban.solar_time_info.gio_khe_neighbor}</strong>. Bạn nên đối chiếu thêm cả 2 giờ để kiểm nghiệm.
+                <div className="p-3 bg-orange-50 rounded border border-orange-300 text-xs text-orange-950 leading-relaxed space-y-2">
+                  <div>
+                    ⚠️ <strong>Luật Giờ Khe (Mục A4):</strong> Giờ hiệu chỉnh ({result.thien_ban.solar_time_info.solar_time}) nằm sát ranh giới (±10 phút) giữa <strong>Giờ {result.thien_ban.solar_time_info.chi_gio_ten}</strong> và <strong>Giờ {result.thien_ban.solar_time_info.gio_khe_neighbor}</strong>. Hệ thống đã dựng sẵn cả 2 lá số để bạn đối chiếu:
+                  </div>
+                  {result.neighbor_chart && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleVariantSwitch('primary')}
+                        className={`py-1.5 px-2 rounded text-[11px] font-bold transition-all border ${
+                          activeChartVariant === 'primary'
+                            ? 'bg-orange-700 text-white border-orange-800 shadow-sm'
+                            : 'bg-white text-orange-900 border-orange-300 hover:bg-orange-100'
+                        }`}
+                      >
+                        Lá số 1: Giờ {result.thien_ban.solar_time_info.chi_gio_ten}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVariantSwitch('neighbor')}
+                        className={`py-1.5 px-2 rounded text-[11px] font-bold transition-all border ${
+                          activeChartVariant === 'neighbor'
+                            ? 'bg-orange-700 text-white border-orange-800 shadow-sm'
+                            : 'bg-white text-orange-900 border-orange-300 hover:bg-orange-100'
+                        }`}
+                      >
+                        Lá số 2: Giờ {result.neighbor_chart.thien_ban.solar_time_info.chi_gio_ten}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {activeChart?.ung_ky && (
+                <div className="p-3 bg-rose-50/90 rounded border border-rose-200 text-xs text-rose-950 leading-relaxed">
+                  🎯 <strong>Ứng kỳ (Hóa Kỵ tại {activeChart.ung_ky.hoa_ky_cung}):</strong>{' '}
+                  <span className="font-bold text-rose-900">
+                    Năm {activeChart.ung_ky.chi_list.join(' · ')}
+                  </span>
+                  <div className="text-[10px] text-rose-700 mt-1">
+                    {activeChart.ung_ky.note}
+                  </div>
                 </div>
               )}
               <div className="p-3 bg-amber-50/80 rounded border border-amber-200/80 text-xs text-amber-900 leading-relaxed font-serif">
@@ -527,13 +598,68 @@ export default function Home() {
 
         {/* Khu vực Lá số & Luận giải */}
         <div className="flex-1 overflow-auto space-y-6 pb-20">
-          {!result ? (
+          {!activeChart ? (
             <div className="bg-white/70 h-96 rounded-xl border-2 border-dashed border-[#c5a059]/40 flex flex-col items-center justify-center text-gray-400 italic font-serif text-lg p-6 text-center">
               <span className="text-4xl mb-3">📜</span>
               Vui lòng nhập thông tin sinh và nhấn "Lập Lá Số Tử Vi" để quan sát Thiên Bàn & Địa Bàn.
             </div>
           ) : (
             <>
+              {/* Thanh công cụ phía trên bàn cờ: Chuyển 2 lá số Giờ khe, Lưu niên & In PDF */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#c5a059]/30 shadow-sm text-xs print:hidden">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {result?.neighbor_chart && (
+                    <div className="flex items-center gap-1 bg-orange-50 border border-orange-200 rounded-lg p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleVariantSwitch('primary')}
+                        className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
+                          activeChartVariant === 'primary'
+                            ? 'bg-orange-700 text-white shadow-sm'
+                            : 'text-orange-900 hover:bg-orange-100'
+                        }`}
+                      >
+                        Lá số 1 · Giờ {result.thien_ban.solar_time_info.chi_gio_ten} (chính)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVariantSwitch('neighbor')}
+                        className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
+                          activeChartVariant === 'neighbor'
+                            ? 'bg-orange-700 text-white shadow-sm'
+                            : 'text-orange-900 hover:bg-orange-100'
+                        }`}
+                      >
+                        Lá số 2 · Giờ {result.neighbor_chart.thien_ban.solar_time_info.chi_gio_ten} (kề)
+                      </button>
+                    </div>
+                  )}
+                  {activeChart.luu_nien && (
+                    <span className="text-violet-900 bg-violet-50 border border-violet-200 px-2.5 py-1 rounded-lg font-medium">
+                      Lưu niên {activeChart.luu_nien.viewing_year} ({activeChart.luu_nien.can_chi}) · Nguyệt hạn Thái Tuế
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1.5 cursor-pointer select-none text-gray-700 font-medium">
+                    <input
+                      type="checkbox"
+                      checked={showLuuNien}
+                      onChange={e => setShowLuuNien(e.target.checked)}
+                      className="accent-violet-700"
+                    />
+                    <span>Lưu niên &amp; Nguyệt hạn</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-2.5 py-1 rounded-lg bg-[#8b0000] text-white font-bold hover:bg-black transition-colors text-xs"
+                  >
+                    🖨️ In / Lưu PDF
+                  </button>
+                </div>
+              </div>
+
               {/* Bàn cờ Tử Vi 12 Cung */}
               <div className="chart-container bg-white shadow-2xl rounded-xl overflow-hidden border border-[#c5a059]/30">
                 <div className="grid grid-cols-4 grid-rows-4 w-full aspect-square bg-gray-200 gap-[1px]">
@@ -549,34 +675,35 @@ export default function Home() {
                             </div>
                             <div className="relative z-10 w-full text-center flex flex-col h-full justify-center">
                               <h2 className="text-sm sm:text-lg md:text-2xl font-serif font-extrabold text-[#8b0000] mb-0.5 sm:mb-1 uppercase tracking-wide">
-                                {result.thien_ban.school === 'lac_viet' ? 'Thiên Bàn Tử Vi Lạc Việt' : 'Thiên Bàn Tử Vi Đẩu Số'}
+                                {activeChart.thien_ban.school === 'lac_viet' ? 'Thiên Bàn Tử Vi Lạc Việt' : 'Thiên Bàn Tử Vi Đẩu Số'}
                               </h2>
                               <div className="mb-1 sm:mb-2 flex justify-center">
                                 <span className={`text-[6px] sm:text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                                  result.thien_ban.school === 'lac_viet'
+                                  activeChart.thien_ban.school === 'lac_viet'
                                     ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                                     : 'bg-amber-100 text-amber-900 border border-amber-300'
                                 }`}>
-                                  {result.thien_ban.school_label || 'Tử Vi Đẩu Số (Tân Biên)'}
-                                  {result.thien_ban.solar_time_info ? ` · ☀️ ${result.thien_ban.solar_time_info.solar_time}` : ''}
+                                  {activeChart.thien_ban.school_label || 'Tử Vi Đẩu Số (Tân Biên)'}
+                                  {activeChart.thien_ban.solar_time_info ? ` · 🕒 ${activeChart.thien_ban.solar_time_info.solar_time}` : ''}
+                                  {activeChartVariant === 'neighbor' ? ' · GIỜ KỀ' : ''}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 sm:gap-y-1 text-left text-[7px] sm:text-[10px] md:text-[12px] border-y py-1 sm:py-3 border-[#c5a059]/30">
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Họ tên:</span> {result.thien_ban.ten}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Giới tính:</span> {result.thien_ban.gioi_tinh === 'nam' ? 'Nam' : 'Nữ'}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Năm:</span> {result.thien_ban.nam_am} ({result.thien_ban.nam_duong})</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Ngày:</span> {result.thien_ban.ngay_sinh}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Tháng:</span> {result.thien_ban.thang_am}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Giờ:</span> {result.thien_ban.gio_am}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Âm Dương:</span> {result.thien_ban.am_duong_nam_nu}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Bản Mệnh:</span> <span className="font-bold text-[#8b0000]">{result.thien_ban.ban_menh}</span></p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Cục:</span> <span className="font-bold text-amber-800">{result.thien_ban.cuc}</span></p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Thân cư:</span> <span className="font-bold text-indigo-800">{result.thien_ban.cung_than}</span></p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Chủ Mệnh:</span> {result.thien_ban.menh_chu}</p>
-                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Chủ Thân:</span> {result.thien_ban.than_chu}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Họ tên:</span> {activeChart.thien_ban.ten}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Giới tính:</span> {activeChart.thien_ban.gioi_tinh === 'nam' ? 'Nam' : 'Nữ'}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Năm:</span> {activeChart.thien_ban.nam_am} ({activeChart.thien_ban.nam_duong})</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Ngày:</span> {activeChart.thien_ban.ngay_sinh}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Tháng:</span> {activeChart.thien_ban.thang_am}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Giờ:</span> {activeChart.thien_ban.gio_am}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Âm Dương:</span> {activeChart.thien_ban.am_duong_nam_nu}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Bản Mệnh:</span> <span className="font-bold text-[#8b0000]">{activeChart.thien_ban.ban_menh}</span></p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Cục:</span> <span className="font-bold text-amber-800">{activeChart.thien_ban.cuc}</span></p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Thân cư:</span> <span className="font-bold text-indigo-800">{activeChart.thien_ban.cung_than}</span></p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Chủ Mệnh:</span> {activeChart.thien_ban.menh_chu}{activeChart.thien_ban.menh_chu_cung ? ` (${activeChart.thien_ban.menh_chu_cung})` : ''}</p>
+                                <p className="truncate"><span className="font-bold opacity-75 inline-block w-16">Chủ Thân:</span> {activeChart.thien_ban.than_chu}{activeChart.thien_ban.than_chu_cung ? ` (${activeChart.thien_ban.than_chu_cung})` : ''}</p>
                               </div>
                               <div className="mt-1 sm:mt-3 font-bold text-[#8b0000] bg-red-50/80 p-1 border border-red-200 uppercase text-[6px] sm:text-[9px] md:text-[11px] rounded">
-                                {result.thien_ban.sinh_khac}
+                                {activeChart.thien_ban.sinh_khac}
                               </div>
                             </div>
                           </div>
@@ -586,7 +713,7 @@ export default function Home() {
                     }
 
                     const posNum = Number(pos);
-                    const cungData = result.cung[pos.toString()];
+                    const cungData = activeChart.cung[pos.toString()];
                     const isMenh = cungData.chu_cung === 'Mệnh';
                     const relation = getCungRelation(posNum);
 
@@ -629,6 +756,16 @@ export default function Home() {
                                 THÂN
                               </span>
                             )}
+                            {cungData.is_menh_chu && (
+                              <span title={`Cung chứa sao Chủ Mệnh (${activeChart.thien_ban.menh_chu})`} className="bg-teal-600 text-white font-extrabold text-[5px] sm:text-[7px] px-0.5 rounded">
+                                CM
+                              </span>
+                            )}
+                            {cungData.is_than_chu && (
+                              <span title={`Cung chứa sao Chủ Thân (${activeChart.thien_ban.than_chu})`} className="bg-sky-600 text-white font-extrabold text-[5px] sm:text-[7px] px-0.5 rounded">
+                                CT
+                              </span>
+                            )}
                           </div>
 
                           <div className="text-[6px] sm:text-[8px] md:text-[9px] font-bold text-gray-400">
@@ -636,19 +773,40 @@ export default function Home() {
                           </div>
                         </div>
 
-                        {/* Danh sách sao */}
+                        {/* Danh sách sao gốc */}
                         <div className="flex-1 overflow-hidden">
                           {renderStars(cungData.stars)}
                         </div>
 
-                        {/* Footer của Cung: Sao vòng Tràng sinh & Tiểu hạn */}
-                        <div className="mt-auto pt-0.5 flex justify-between items-center text-[5px] sm:text-[7px] md:text-[9px] font-bold text-gray-400 border-t border-gray-100 uppercase">
-                          <span className="text-gray-500">
+                        {/* 9 sao Lưu niên tách riêng (PDF mục C6) */}
+                        {showLuuNien && cungData.luu_nien_stars && cungData.luu_nien_stars.length > 0 && (
+                          <div className="flex flex-wrap gap-0.5 pt-0.5 border-t border-violet-100">
+                            {cungData.luu_nien_stars.map((lnStar: string, idx: number) => (
+                              <span
+                                key={idx}
+                                className="text-[5px] sm:text-[7px] md:text-[8px] font-semibold bg-violet-50 text-violet-800 border border-violet-200 px-1 rounded leading-tight"
+                              >
+                                {lnStar}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Footer của Cung: Sao vòng Tràng sinh, Nguyệt hạn & Tiểu hạn */}
+                        <div className="mt-auto pt-0.5 flex justify-between items-center text-[5px] sm:text-[7px] md:text-[9px] font-bold text-gray-400 border-t border-gray-100 uppercase gap-1">
+                          <span className="text-gray-500 truncate">
                             {cungData.stars.find(isTrangSinh) || ''}
                           </span>
-                          {cungData.tieu_han && (
-                            <span className="text-amber-800 font-medium">Hạn: {cungData.tieu_han}</span>
-                          )}
+                          <div className="flex items-center gap-1 shrink-0">
+                            {showLuuNien && cungData.nguyet_han && (
+                              <span className="text-violet-700 font-semibold" title="Nguyệt hạn (Thái Tuế Lưu Nguyệt: Tháng Giêng cố định ở Dần)">
+                                {cungData.nguyet_han}
+                              </span>
+                            )}
+                            {cungData.tieu_han && (
+                              <span className="text-amber-800 font-medium">Hạn: {cungData.tieu_han}</span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
