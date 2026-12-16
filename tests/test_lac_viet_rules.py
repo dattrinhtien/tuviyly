@@ -22,6 +22,7 @@ from lasotuvi.Sao import saoLiemTrinh, saoThienPhu
 from interpret import (
     ChatMessage,
     InterpretInput,
+    _iter_gemini_sse,
     _prepare_prompt_and_models,
     build_chat_prompt,
     check_rate_limit,
@@ -262,6 +263,25 @@ class TestLacVietRulebook(unittest.TestCase):
         self.assertIn("Mức Nguy Cơ Cao", prompt_m)
         self.assertIn("Mức Nguy Cơ Trung Bình", prompt_m)
         self.assertIn("Mức Nguy Cơ Thấp", prompt_m)
+
+    def test_sse_stream_decodes_vietnamese_utf8_cleanly(self):
+        """Regression: _iter_gemini_sse phải giải mã UTF-8 chuẩn kể cả khi requests mặc định ISO-8859-1."""
+        import json as _json
+
+        class FakeSSEResponse:
+            encoding = "ISO-8859-1"
+
+            def iter_lines(self, decode_unicode=False):
+                payload = {
+                    "candidates": [
+                        {"content": {"parts": [{"text": "Chào bạn! # LUẬN GIẢI TỬ VI LẠC VIỆT — Bản Mệnh Đại Hải Thủy"}]}}
+                    ]
+                }
+                line = ("data: " + _json.dumps(payload, ensure_ascii=False)).encode("utf-8")
+                yield line if not decode_unicode else line.decode(self.encoding)
+
+        out = "".join(_iter_gemini_sse(FakeSSEResponse(), strip_before_heading=True))
+        self.assertEqual(out, "# LUẬN GIẢI TỬ VI LẠC VIỆT — Bản Mệnh Đại Hải Thủy")
 
 
 if __name__ == "__main__":

@@ -420,11 +420,16 @@ def _prepare_prompt_and_models(input_data: InterpretInput):
 
 
 def _iter_gemini_sse(res, strip_before_heading: bool = False):
-    """Đọc SSE từ Gemini và tự động lọc bỏ lời chào thừa trước tiêu đề '#' (nếu bật)."""
+    """Đọc SSE từ Gemini bằng UTF-8 tường minh (tránh lỗi requests mặc định ISO-8859-1 gây vỡ tiếng Việt)
+    và tự động lọc bỏ lời chào thừa trước tiêu đề '#' (nếu bật)."""
+    res.encoding = "utf-8"
     started = not strip_before_heading
     lead_buf = ""
-    for raw_line in res.iter_lines(decode_unicode=True):
-        if not raw_line or not raw_line.startswith("data:"):
+    for raw_bytes in res.iter_lines(decode_unicode=False):
+        if not raw_bytes:
+            continue
+        raw_line = raw_bytes.decode("utf-8", errors="replace") if isinstance(raw_bytes, (bytes, bytearray)) else str(raw_bytes)
+        if not raw_line.startswith("data:"):
             continue
         data_str = raw_line[5:].strip()
         if not data_str or data_str == "[DONE]":
