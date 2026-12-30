@@ -116,7 +116,7 @@ export default function PalaceCell({
         <div className="flex items-center gap-0.5">
           <span
             className={`text-[7px] sm:text-[10px] md:text-[12px] font-black uppercase tracking-tight ${
-              isMenh ? 'text-white bg-[#8b0000] px-1 rounded' : 'text-[#8b0000]'
+              isMenh ? 'text-white bg-primary px-1 rounded' : 'text-[#1b4328]'
             }`}
           >
             {cungData.chu_cung}

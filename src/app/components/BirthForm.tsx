@@ -34,46 +34,46 @@ export default function BirthForm({
     formData.birth_year <= 1975;
 
   return (
-    <div className="medical-card p-5 bg-white border border-[#c5a059]/30 shadow-md">
-      <h2 className="text-lg font-serif font-bold text-[#8b0000] border-b-2 border-[#8b0000] mb-4 pb-1 uppercase tracking-tight flex items-center justify-between">
+    <div className="medical-card p-5 bg-card border border-border shadow-md">
+      <h2 className="text-base font-serif font-bold text-[#1b4328] border-b-2 border-primary mb-4 pb-1.5 uppercase tracking-tight flex items-center justify-between">
         <span>Thông Tin Đương Số</span>
-        <span className="text-xs font-normal font-sans text-gray-500">
+        <span className="text-xs font-medium font-sans rounded-full bg-primary/10 px-2 py-0.5 text-primary">
           {formData.school === 'lac_viet' ? 'Lạc Việt' : 'Tân Biên'}
         </span>
       </h2>
       <form onSubmit={onSubmit} className="space-y-3">
         <div>
-          <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Phương pháp lập lá số</label>
-          <div className="grid grid-cols-2 gap-1.5 bg-[#f7f2e6] p-1 rounded-lg border border-[#c5a059]/40">
-            <button
-              type="button"
-              onClick={() => onSchoolSwitch('dau_so')}
-              className={`py-1.5 px-2 rounded text-xs font-bold transition-all ${
-                formData.school === 'dau_so'
-                  ? 'bg-[#8b0000] text-white shadow-sm'
-                  : 'text-gray-700 hover:bg-white/70'
-              }`}
-            >
-              Tử Vi Đẩu Số
-            </button>
+          <label className="text-[10px] font-bold uppercase text-muted-foreground block mb-1">Phương pháp lập lá số</label>
+          <div className="grid grid-cols-2 gap-1.5 bg-[#eaf2ea] p-1 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => onSchoolSwitch('lac_viet')}
-              className={`py-1.5 px-2 rounded text-xs font-bold transition-all ${
+              className={`py-1.5 px-2 rounded-md text-xs font-bold transition-all ${
                 formData.school === 'lac_viet'
-                  ? 'bg-emerald-800 text-white shadow-sm'
-                  : 'text-gray-700 hover:bg-white/70'
+                  ? 'bg-[#1f5c35] text-white shadow-sm'
+                  : 'text-foreground/80 hover:bg-white/80'
               }`}
             >
-              Tử Vi Lạc Việt
+              Hệ Lạc Việt
+            </button>
+            <button
+              type="button"
+              onClick={() => onSchoolSwitch('dau_so')}
+              className={`py-1.5 px-2 rounded-md text-xs font-bold transition-all ${
+                formData.school === 'dau_so'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-foreground/80 hover:bg-white/80'
+              }`}
+            >
+              Hệ Truyền Thống
             </button>
           </div>
         </div>
 
         <div>
-          <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Họ và tên</label>
+          <label className="text-[10px] font-bold uppercase text-muted-foreground block mb-1">Họ và tên</label>
           <input
-            className="w-full border border-gray-300 p-2 text-sm rounded outline-none focus:border-[#8b0000]"
+            className="w-full border border-border p-2 text-sm rounded-lg outline-none focus:border-primary"
             type="text"
             name="name"
             value={formData.name}
@@ -99,6 +99,19 @@ export default function BirthForm({
             </select>
           </div>
         </div>
+
+        {formData.calendar_type === 'lunar' && (
+          <label className="flex items-center gap-2 text-xs text-foreground bg-[#eaf2ea] border border-border rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              name="is_leap_month"
+              checked={Boolean(formData.is_leap_month)}
+              onChange={onChange}
+              className="accent-primary"
+            />
+            <span>Sinh vào <strong>tháng nhuận</strong> (Âm lịch)</span>
+          </label>
+        )}
 
         <div>
           <label className="text-[10px] font-bold uppercase text-gray-500 block mb-1">Ngày / Tháng / Năm</label>
@@ -149,7 +162,7 @@ export default function BirthForm({
 
         <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
           <label className="flex items-start gap-2 cursor-pointer">
-            <input type="checkbox" name="use_true_solar_time" checked={formData.use_true_solar_time} onChange={onChange} className="mt-0.5 accent-[#8b0000]" />
+            <input type="checkbox" name="use_true_solar_time" checked={formData.use_true_solar_time} onChange={onChange} className="mt-0.5 accent-primary" />
             <span className="text-xs leading-snug text-gray-700">
               <strong className="text-gray-900">Hiệu chỉnh Giờ Mặt Trời Thực (Lớp 2)</strong>
               <span className="block text-[10px] text-gray-500">
@@ -189,7 +202,7 @@ export default function BirthForm({
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-[#8b0000] text-white py-2.5 rounded font-bold uppercase hover:bg-black transition-colors shadow-md disabled:bg-gray-400 mt-2 tracking-wider text-sm"
+          className="w-full bg-gradient-to-r from-[#1b4328] via-[#2d6436] to-[#3f7a47] text-white py-2.5 rounded-lg font-bold uppercase hover:opacity-95 transition-opacity shadow-md disabled:opacity-50 mt-2 tracking-wider text-sm"
         >
           {loading ? 'Đang Khởi Bàn An Sao...' : 'Lập Lá Số Tử Vi'}
         </button>
@@ -198,11 +211,11 @@ export default function BirthForm({
       {error && <div className="mt-3 p-2 bg-red-50 text-red-600 text-xs border border-red-200 rounded">{error}</div>}
 
       {recentCharts.length > 0 && (
-        <div className="mt-4 pt-3 border-t border-gray-200">
-          <div className="text-[10px] font-bold uppercase text-gray-500 mb-2">Lá số đã xem gần đây</div>
+        <div className="mt-4 pt-3 border-t border-border">
+          <div className="text-[10px] font-bold uppercase text-muted-foreground mb-2">Lá số đã xem gần đây</div>
           <div className="space-y-1.5 max-h-40 overflow-y-auto">
             {recentCharts.map((entry) => (
-              <div key={entry.id} className="flex items-center justify-between gap-1 bg-[#fdfaf3] hover:bg-amber-50 border border-[#c5a059]/30 rounded px-2 py-1 text-xs">
+              <div key={entry.id} className="flex items-center justify-between gap-1 bg-[#eaf2ea] hover:bg-emerald-50 border border-border rounded-lg px-2 py-1 text-xs">
                 <button
                   type="button"
                   onClick={() => onLoadRecent(entry)}

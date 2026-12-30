@@ -651,6 +651,7 @@ def tinhGioMatTroiThuc(
     use_true_solar_time=False,
     birth_region=None,
     use_historical_timezone=True,
+    is_leap_month=False,
 ):
     """Tầng giờ sinh theo Bộ Quy tắc Lạc Việt (Phần A: A1–A3):
     giờ đồng hồ nơi sinh -> Lớp 1 (múi giờ pháp định lịch sử, mặc định BẬT)
@@ -660,7 +661,9 @@ def tinhGioMatTroiThuc(
     if duongLich:
         s_day, s_month, s_year = nn, tt, nnnn
     else:
-        s_day, s_month, s_year = L2S(nn, tt, nnnn, False, int(round(timezone)))
+        s_day, s_month, s_year = L2S(nn, tt, nnnn, is_leap_month, int(round(timezone)))
+        if s_day == 0 or s_month == 0 or s_year == 0:
+            raise ValueError("Ngày Âm lịch không hợp lệ (hoặc tháng này không phải tháng nhuận).")
 
     base_date = datetime.date(s_year, s_month, s_day)
     day_of_year = base_date.timetuple().tm_yday

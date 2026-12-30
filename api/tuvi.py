@@ -5,7 +5,7 @@ import datetime
 import unicodedata
 from typing import Optional
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -43,22 +43,23 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 class TuViInput(BaseModel):
-    name: str
-    birth_year: int
-    birth_month: int
-    birth_day: int
-    clock_hour: int = 9
-    clock_minute: int = 30
-    longitude: float = 105.85
-    timezone: float = 7.0
+    name: str = Field(..., min_length=1, max_length=120)
+    birth_year: int = Field(..., ge=1900, le=2100)
+    birth_month: int = Field(..., ge=1, le=12)
+    birth_day: int = Field(..., ge=1, le=31)
+    clock_hour: int = Field(9, ge=0, le=23)
+    clock_minute: int = Field(30, ge=0, le=59)
+    longitude: float = Field(105.85, ge=-180.0, le=180.0)
+    timezone: float = Field(7.0, ge=-12.0, le=14.0)
     location_name: str = "Hà Nội"
     gender: str
     calendar_type: str = "solar"
+    is_leap_month: bool = False
     school: str = "dau_so"  # "dau_so" (Tử Vi Đẩu Số Tân Biên) hoặc "lac_viet" (Tử Vi Lạc Việt)
     use_true_solar_time: bool = False  # Mặc định TẮT theo Bộ Quy tắc Lạc Việt (A1)
     birth_region: Optional[str] = None  # "bac" | "nam" | "other" | None
     use_historical_timezone: bool = True  # Mặc định BẬT (A1: miền Nam UTC+8 1960–1975)
-    viewing_year: Optional[int] = None  # Năm xem hạn để an 9 sao Lưu niên (mục C6)
+    viewing_year: Optional[int] = Field(None, ge=1900, le=2150)  # Năm xem hạn để an 9 sao Lưu niên (mục C6)
 
 
 def _build_chart_data(
@@ -232,6 +233,7 @@ async def get_tuvi(data: TuViInput):
             use_true_solar_time=data.use_true_solar_time,
             birth_region=data.birth_region,
             use_historical_timezone=data.use_historical_timezone,
+            is_leap_month=data.is_leap_month,
         )
         solar_info["location_name"] = data.location_name
 

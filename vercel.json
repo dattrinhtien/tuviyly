@@ -1,6 +1,9 @@
 {
   "rewrites": [
     { "source": "/api/tuvi", "destination": "/api/tuvi.py" },
-    { "source": "/api/interpret", "destination": "/api/interpret.py" }
+    { "source": "/api/interpret", "destination": "/api/interpret.py" },
+    { "source": "/api/interpret/stream", "destination": "/api/interpret.py" },
+    { "source": "/api/chat", "destination": "/api/interpret.py" },
+    { "source": "/api/ask-module", "destination": "/api/interpret.py" }
   ]
 }

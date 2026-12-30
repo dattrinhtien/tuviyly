@@ -36,15 +36,15 @@ export default function InterpretationTabs({
   const isLoading = isGeneral ? aiLoading.general : aiLoading.medical;
 
   return (
-    <div className="w-full bg-white rounded-xl shadow-lg border border-[#c5a059]/30 overflow-hidden">
-      <div className="flex border-b border-gray-200 bg-[#fdfaf3] print:hidden">
+    <div className="w-full bg-card rounded-xl shadow-md border border-border overflow-hidden">
+      <div className="flex border-b border-border bg-[#eaf2ea] print:hidden">
         <button
           type="button"
           onClick={() => onTabChange('general')}
           className={`flex-1 py-3 px-2 sm:px-4 text-center font-serif font-bold text-xs sm:text-sm md:text-base transition-all flex items-center justify-center gap-1.5 border-b-2 ${
             isGeneral
-              ? 'border-[#8b0000] text-[#8b0000] bg-white shadow-sm'
-              : 'border-transparent text-gray-600 hover:text-[#8b0000] hover:bg-white/50'
+              ? 'border-primary text-primary bg-white shadow-sm'
+              : 'border-transparent text-muted-foreground hover:text-primary hover:bg-white/60'
           }`}
         >
           <span>📜</span>
@@ -57,8 +57,8 @@ export default function InterpretationTabs({
           onClick={() => onTabChange('medical')}
           className={`flex-1 py-3 px-2 sm:px-4 text-center font-serif font-bold text-xs sm:text-sm md:text-base transition-all flex items-center justify-center gap-1.5 border-b-2 ${
             isMedical
-              ? 'border-[#8b0000] text-[#8b0000] bg-white shadow-sm'
-              : 'border-transparent text-gray-600 hover:text-[#8b0000] hover:bg-white/50'
+              ? 'border-[#11643f] text-[#11643f] bg-white shadow-sm'
+              : 'border-transparent text-muted-foreground hover:text-[#11643f] hover:bg-white/60'
           }`}
         >
           <span>🌿</span>
@@ -71,8 +71,8 @@ export default function InterpretationTabs({
           onClick={() => onTabChange('chat')}
           className={`flex-1 py-3 px-2 sm:px-4 text-center font-serif font-bold text-xs sm:text-sm md:text-base transition-all flex items-center justify-center gap-1.5 border-b-2 ${
             isChat
-              ? 'border-[#8b0000] text-[#8b0000] bg-white shadow-sm'
-              : 'border-transparent text-gray-600 hover:text-[#8b0000] hover:bg-white/50'
+              ? 'border-primary text-primary bg-white shadow-sm'
+              : 'border-transparent text-muted-foreground hover:text-primary hover:bg-white/60'
           }`}
         >
           <span>💬</span>
@@ -101,7 +101,7 @@ export default function InterpretationTabs({
               type="button"
               onClick={() => onInterpret(isGeneral ? 'general' : 'medical')}
               className={`${
-                isGeneral ? 'bg-[#8b0000] hover:bg-black' : 'bg-emerald-800 hover:bg-emerald-950'
+                isGeneral ? 'bg-primary hover:bg-[#1b4328]' : 'bg-[#1f5c35] hover:bg-[#143d23]'
               } text-white px-8 py-3.5 rounded-full font-bold text-base shadow-md transition-all transform hover:scale-105 uppercase tracking-wider flex items-center gap-2`}
             >
               <span>{isGeneral ? '✨' : '🌿'}</span>
@@ -114,7 +114,7 @@ export default function InterpretationTabs({
           <div className="flex flex-col items-center py-16 text-gray-500 italic">
             <div
               className={`w-12 h-12 border-4 ${
-                isGeneral ? 'border-[#8b0000]' : 'border-emerald-800'
+                isGeneral ? 'border-primary' : 'border-[#11643f]'
               } border-t-transparent rounded-full animate-spin mb-4`}
             />
             <p className="text-lg font-serif">
@@ -142,7 +142,7 @@ export default function InterpretationTabs({
                 <button
                   type="button"
                   onClick={() => onInterpret(isGeneral ? 'general' : 'medical')}
-                  className={`text-xs ${isGeneral ? 'text-[#8b0000]' : 'text-emerald-800'} hover:underline flex items-center gap-1`}
+                  className={`text-xs ${isGeneral ? 'text-primary' : 'text-[#11643f]'} hover:underline flex items-center gap-1`}
                 >
                   🔄 Luận giải lại
                 </button>

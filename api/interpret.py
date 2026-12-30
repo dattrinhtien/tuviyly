@@ -410,7 +410,6 @@ def _prepare_prompt_and_models(input_data: InterpretInput):
         )
 
     models_to_try = [
-        'gemini-3.8-flash',
         'gemini-2.5-flash',
         'gemini-flash-latest',
         'gemini-2.5-pro',
@@ -606,6 +605,7 @@ YÊU CẦU TRẢ LỜI:
 """
 
 
+@app.post("/api/chat")
 @app.post("/api/chat/stream")
 def chat_tuvi_stream(input_data: ChatInput, request: Request):
     allowed, retry_after = check_rate_limit(_get_client_ip(request))
@@ -660,7 +660,6 @@ def chat_tuvi_stream(input_data: ChatInput, request: Request):
     )
     system_instruction = build_system_instruction("chat", school)
     models_to_try = [
-        'gemini-3.8-flash',
         'gemini-2.5-flash',
         'gemini-flash-latest',
         'gemini-2.5-pro',
@@ -707,6 +706,84 @@ def interpret_tuvi_stream(input_data: InterpretInput, request: Request):
             models_to_try,
             system_instruction=system_instruction,
             strip_before_heading=True,
+        ),
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+class ModuleAskInput(BaseModel):
+    module: str
+    school: Optional[str] = "lac-viet"
+    context_summary: str
+    question: str
+    history: list[ChatMessage] = []
+
+
+@app.post("/api/ask-module")
+def ask_module_stream(input_data: ModuleAskInput, request: Request):
+    allowed, retry_after = check_rate_limit(_get_client_ip(request))
+    if not allowed:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+            content={
+                "success": False,
+                "error": f"Bạn đã gửi quá nhiều yêu cầu AI. Vui lòng thử lại sau {retry_after} giây.",
+            },
+        )
+
+    question = (input_data.question or "").strip()
+    if not question:
+        return JSONResponse(status_code=400, content={"success": False, "error": "Vui lòng nhập câu hỏi."})
+    if len(question) > 600:
+        return JSONResponse(status_code=400, content={"success": False, "error": "Câu hỏi tối đa 600 ký tự."})
+
+    api_key = _resolve_api_key()
+    if not api_key:
+        return JSONResponse(status_code=500, content={"success": False, "error": "Thiếu Gemini API Key."})
+
+    history_lines = []
+    for msg in input_data.history[-8:]:
+        role_label = "Người dùng hỏi" if msg.role == "user" else "Chuyên gia AI đáp"
+        history_lines.append(f"{role_label}: {msg.content[:800]}")
+    history_block = "\n".join(history_lines) if history_lines else "(Chưa có hội thoại trước đó)"
+
+    prompt_text = f"""Bạn là chuyên gia Lý học Đông – Tây của Vi An Y Quán (am hiểu Lạc Việt Độn Toán, Mai Hoa Dịch Số/Việt Dịch, Trạch Nhật, Tam Thức, Luận Tuổi & SCLV, Bát Cực Linh Số, Thần Số Học Pythagoras và Chiêm Tinh Học).
+
+BỘ MÔN ĐANG XEM: {input_data.module}
+HỆ PHÁI: {input_data.school or "Mặc định"}
+
+DỮ LIỆU KẾT QUẢ HỆ THỐNG ĐÃ TÍNH SẴN:
+{input_data.context_summary[:4500]}
+
+LỊCH SỬ HỘI THOẠI GẦN ĐÂY:
+{history_block}
+
+CÂU HỎI MỚI CỦA NGƯỜI DÙNG:
+{question}
+
+YÊU CẦU TRẢ LỜI:
+1. Bám sát tuyệt đối dữ liệu kết quả hệ thống đã tính ở trên (không tự bịa quẻ, sao, cung hay con số không có trong dữ liệu).
+2. Trả lời bằng tiếng Việt rõ ràng, súc tích, có cấu trúc gạch đầu dòng Markdown và lời khuyên thực tế mang tính xây dựng.
+3. Nếu liên quan đến sức khỏe, sinh con hoặc quyết định lớn, nhắc người dùng kết hợp thực tế đời sống và tư vấn chuyên môn khi cần thiết."""
+
+    system_instruction = (
+        "Bạn là trợ lý học thuật Lý học Đông - Tây của Vi An Y Quán. "
+        "Luôn phân tích khách quan, chuẩn xác theo dữ liệu đầu vào, không mê tín cực đoan."
+    )
+    models_to_try = [
+        "gemini-2.5-flash",
+        "gemini-flash-latest",
+        "gemini-2.5-pro",
+    ]
+    return StreamingResponse(
+        stream_via_requests(
+            prompt_text,
+            api_key,
+            models_to_try,
+            system_instruction=system_instruction,
+            strip_before_heading=False,
         ),
         media_type="text/plain; charset=utf-8",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

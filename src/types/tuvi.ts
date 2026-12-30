@@ -29,6 +29,7 @@ export interface TuViFormData {
   use_historical_timezone: boolean;
   gender: GenderType;
   calendar_type: CalendarType;
+  is_leap_month?: boolean;
   school: TuViSchool;
   viewing_year: number;
 }

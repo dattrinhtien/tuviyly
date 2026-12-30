@@ -1,5 +1,7 @@
 export const maxDuration = 120;
 
+const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -13,8 +15,8 @@ export async function POST(req: Request) {
     }
 
     const endpoint = wantStream
-      ? "http://127.0.0.1:8000/api/interpret/stream"
-      : "http://127.0.0.1:8000/api/interpret";
+      ? `${BACKEND_URL}/api/interpret/stream`
+      : `${BACKEND_URL}/api/interpret`;
 
     const backendRes = await fetch(endpoint, {
       method: "POST",

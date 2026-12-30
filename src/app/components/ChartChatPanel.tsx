@@ -46,7 +46,7 @@ export default function ChartChatPanel({
     <div className="flex flex-col space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2 text-xs text-gray-600">
         <span>
-          Đang hỏi đáp dựa trên: <strong className="text-[#8b0000]">{chartLabel}</strong>
+          Đang hỏi đáp dựa trên: <strong className="text-primary">{chartLabel}</strong>
         </span>
         {messages.length > 0 && !loading && (
           <button
@@ -71,7 +71,7 @@ export default function ChartChatPanel({
                 type="button"
                 disabled={loading}
                 onClick={() => onSend(q)}
-                className="text-left p-3 rounded-lg border border-[#c5a059]/40 bg-[#fdfaf3] hover:bg-amber-50 hover:border-[#8b0000]/40 text-xs text-gray-800 transition-colors"
+                className="text-left p-3 rounded-lg border border-border bg-[#eaf2ea] hover:bg-emerald-50 hover:border-primary/50 text-xs text-foreground transition-colors"
               >
                 💬 {q}
               </button>
@@ -88,8 +88,8 @@ export default function ChartChatPanel({
               <div
                 className={`max-w-[92%] sm:max-w-[85%] rounded-xl px-4 py-3 text-sm ${
                   msg.role === 'user'
-                    ? 'bg-[#8b0000] text-white shadow-sm'
-                    : 'bg-[#fdfaf3] border border-[#c5a059]/40 text-gray-800'
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'bg-[#eaf2ea] border border-border text-foreground'
                 }`}
               >
                 {msg.role === 'user' ? (
@@ -114,12 +114,12 @@ export default function ChartChatPanel({
           maxLength={500}
           disabled={loading}
           placeholder="Nhập câu hỏi về lá số của bạn (tối đa 500 ký tự)..."
-          className="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-[#8b0000] disabled:bg-gray-50"
+          className="flex-1 border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary disabled:bg-gray-50"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="px-5 py-2.5 rounded-lg bg-[#8b0000] text-white font-bold text-sm hover:bg-black transition-colors disabled:bg-gray-300 shrink-0"
+          className="px-5 py-2.5 rounded-lg bg-primary text-white font-bold text-sm hover:bg-[#1b4328] transition-colors disabled:bg-gray-300 shrink-0"
         >
           {loading ? 'Đang trả lời...' : 'Gửi hỏi'}
         </button>

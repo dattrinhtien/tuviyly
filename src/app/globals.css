@@ -1,52 +1,86 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
-
-  --color-medical-bg: #fdfaf3; /* Parchment like */
-  --color-medical-primary: #8b0000; /* Deep Crimson */
-  --color-medical-secondary: #c5a059; /* Gold */
-  --color-medical-text: #2c2c2c;
-  --color-star-main: #8b0000;
-  --color-star-good: #1a5f1a; /* Darker green for medical health */
-  --color-star-bad: #b22222; /* Firebrick red for diseases */
+:root {
+  /* Nhận diện thương hiệu Vi An Y Quán mới: Xanh lục trầm (#2d6436) & Xanh cốm dịu (#a5c493) */
+  --background: #dfe9e0;
+  --foreground: #14281a;
+  --card: #ffffff;
+  --card-foreground: #14281a;
+  --muted: #e8f1e8;
+  --muted-foreground: #46614d;
+  --border: #b8cfb9;
+  --primary: #2d6436;
+  --primary-foreground: #ffffff;
+  --accent: #dcebd9;
+  --accent-foreground: #1f4f32;
 }
 
-:root {
-  --background: var(--color-medical-bg);
-  --foreground: var(--color-medical-text);
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Tương thích ngược cho các thành phần Tử Vi Y Lý theo bảng màu thương hiệu mới */
+  --color-medical-bg: #e8f1e8;
+  --color-medical-primary: #2d6436;
+  --color-medical-secondary: #8fb37e;
+  --color-medical-text: #14281a;
+  --color-star-main: #b91c1c;
+  --color-star-good: #1f5c35;
+  --color-star-bad: #b45309;
+
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-noto-serif), Georgia, serif;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 body {
   background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 80% 35% at 15% 0%, rgba(45, 100, 54, 0.11), transparent 65%),
+    radial-gradient(ellipse 70% 30% at 85% 0%, rgba(165, 196, 147, 0.16), transparent 60%);
+  background-attachment: fixed;
   color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 .medical-card {
-  @apply bg-white border border-medical-secondary/20 shadow-lg rounded-xl overflow-hidden;
-  box-shadow: 0 10px 30px -15px rgba(139, 0, 0, 0.1);
+  @apply bg-card border border-border shadow-md rounded-xl overflow-hidden;
+  box-shadow: 0 10px 30px -15px rgba(27, 67, 40, 0.14);
 }
 
 .medical-gradient {
-  background: linear-gradient(135deg, #8b0000 0%, #4a0000 100%);
+  background: linear-gradient(135deg, #1b4328 0%, #2d6436 55%, #3f7a47 100%);
 }
 
 .academic-border {
-  @apply border-double border-4 border-medical-secondary/40;
+  @apply border-double border-4 border-[#a5c493]/70;
 }
 
-/* Custom scrollbar for a premium feel */
 ::-webkit-scrollbar {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: #e8f1e8;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c5a059;
+  background: #9cbb96;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #8b0000;
+  background: #2d6436;
 }

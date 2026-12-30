@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import { EasternSubnav } from '@/components/layout/eastern-subnav';
+import { TabGuideBox } from '@/components/age/tab-guide-box';
 import { VIETNAM_LOCATIONS } from '../lib/locations';
 import type {
   ChartVariant,
@@ -26,7 +28,7 @@ const DEFAULT_FORM: TuViFormData = {
   birth_year: 1982,
   birth_month: 10,
   birth_day: 7,
-  clock_hour: 9,
+  clock_hour: 10,
   clock_minute: 30,
   location_id: 'hanoi',
   location_name: 'Hà Nội',
@@ -37,6 +39,7 @@ const DEFAULT_FORM: TuViFormData = {
   use_historical_timezone: true,
   gender: 'nam',
   calendar_type: 'solar',
+  is_leap_month: false,
   school: 'dau_so',
   viewing_year: new Date().getFullYear(),
 };
@@ -107,6 +110,7 @@ export default function Home() {
           use_historical_timezone: payload.use_historical_timezone,
           gender: payload.gender,
           calendar_type: payload.calendar_type,
+          is_leap_month: Boolean(payload.is_leap_month),
           school: payload.school,
           viewing_year: payload.viewing_year,
         }),
@@ -334,7 +338,7 @@ export default function Home() {
     setError(null);
 
     try {
-      const response = await fetch('/api/interpret?stream=1', {
+      const response = await fetch('/api/interpret/stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: activeChart, mode, stream: true }),
@@ -375,17 +379,28 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fcf9f2] text-[#2c2c2c] p-2 md:p-6 font-sans">
-      <header className="max-w-7xl mx-auto mb-6 text-center border-b border-medical-secondary/30 pb-4">
-        <h1 className="text-2xl md:text-4xl font-serif font-extrabold text-[#8b0000] tracking-wide uppercase">
-          Tử Vi Lý Số &amp; Y Lý Học Cổ Truyền
-        </h1>
-        <p className="text-xs md:text-sm text-gray-600 mt-1 italic font-serif">
-          Hệ thống lập lá số kinh điển tích hợp AI: Luận giải toàn diện Vận Mệnh, Công Danh &amp; Chẩn Đoán Thể Chất, Tạng Phủ Đông Y
-        </p>
-      </header>
+    <div className="space-y-5">
+      <EasternSubnav />
 
-      <main className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-6">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#1b4328] sm:text-3xl">
+            Tử Vi Lý Số &amp; Y Lý Học Cổ Truyền
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Hệ thống lập lá số Song hệ (Tử Vi Đẩu Số · Tử Vi Lạc Việt) tích hợp AI luận giải Vận Mệnh, Công Danh &amp; Chẩn Đoán Thể Chất, Tạng Phủ Đông Y.
+          </p>
+        </div>
+      </div>
+
+      <TabGuideBox
+        title="Tử Vi Đẩu Số & Tử Vi Lạc Việt"
+        purpose="Lập lá số Tử Vi 12 cung theo cả hệ Tử Vi Đẩu Số (Tân Biên) và Tử Vi Lạc Việt, hỗ trợ hiệu chỉnh múi giờ lịch sử 1947–1975, Giờ Khe và luận giải chuyên sâu Vận Mệnh – Y Lý tạng phủ Đông Y bằng AI."
+        steps="Chọn hệ phái → nhập Họ tên, Ngày/Tháng/Năm, Giờ:Phút & Nơi sinh → nhấn «Lập Lá Số Tử Vi». Nhấp từng cung để xem Tam Phương Tứ Chính, sau đó mở tab Tổng Quan, Y Lý hoặc Hỏi Đáp AI."
+        goodResult="Lá số thuận khí khi Cục sinh Mệnh hoặc Mệnh–Cục bình hòa, Chính tinh cung Mệnh–Thân đắc/miếu địa và có Cát tinh (Khoa–Quyền–Lộc, Tả–Hữu, Khôi–Việt) hội chiếu, ít Sát tinh xung phá tại Mệnh–Tật Ách."
+      />
+
+      <div className="flex flex-col lg:flex-row gap-6">
         <div className="lg:w-80 flex-shrink-0 print:hidden">
           <BirthForm
             formData={formData}
@@ -408,11 +423,13 @@ export default function Home() {
           )}
         </div>
 
-        <div className="flex-1 overflow-auto space-y-6 pb-20">
+        <div className="flex-1 overflow-auto space-y-6 pb-8">
           {!result || !activeChart ? (
-            <div className="bg-white/70 h-96 rounded-xl border-2 border-dashed border-[#c5a059]/40 flex flex-col items-center justify-center text-gray-400 italic font-serif text-lg p-6 text-center">
+            <div className="bg-card/90 h-96 rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground font-serif text-base p-6 text-center shadow-xs">
               <span className="text-4xl mb-3">📜</span>
-              Vui lòng nhập thông tin sinh và nhấn &quot;Lập Lá Số Tử Vi&quot; để quan sát Thiên Bàn &amp; Địa Bàn.
+              <p className="max-w-md">
+                Vui lòng nhập thông tin sinh và nhấn <strong className="text-primary">&quot;Lập Lá Số Tử Vi&quot;</strong> để quan sát Thiên Bàn, Địa Bàn và nhận luận giải AI.
+              </p>
             </div>
           ) : (
             <>
@@ -443,7 +460,7 @@ export default function Home() {
             </>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }
