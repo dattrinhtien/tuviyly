@@ -209,7 +209,6 @@ export async function POST(req: Request) {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           generationConfig: {
             temperature: 0.35,
-            maxOutputTokens: 2048,
           },
         }),
       });
