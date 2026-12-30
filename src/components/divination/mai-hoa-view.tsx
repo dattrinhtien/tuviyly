@@ -43,7 +43,9 @@ export function MaiHoaView({
       moving: [result.movingLine],
     },
     {
-      role: "Quẻ Hỗ (Quá trình)",
+      role: result.nuclearFromChanged
+        ? "Quẻ Hỗ (Hỗ từ Quẻ Biến · Càn/Khôn)"
+        : "Quẻ Hỗ (Quá trình)",
       hex: result.nuclearHexagram,
       lines: result.nuclearLines,
       moving: [],

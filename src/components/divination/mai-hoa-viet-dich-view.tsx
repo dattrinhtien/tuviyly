@@ -57,7 +57,9 @@ export function MaiHoaVietDichView({
       lower: analysis.mainLower,
     },
     {
-      role: "Quẻ Hỗ (Bản chất)",
+      role: result.nuclearFromChanged
+        ? "Quẻ Hỗ (Hỗ từ Quẻ Biến · Càn/Khôn)"
+        : "Quẻ Hỗ (Bản chất)",
       hex: result.nuclearHexagram,
       lines: result.nuclearLines,
       moving: [],

@@ -131,6 +131,8 @@ export interface MaiHoaResult {
   mainLines: boolean[]; // 6 lines bottom -> top
   nuclearLines: boolean[];
   changedLines: boolean[];
+  /** Càn/Khôn vô hỗ: khi quẻ chính là Thuần Càn hoặc Thuần Khôn, Quẻ Hỗ lấy hào 2-3-4 (Hạ) & 3-4-5 (Thượng) của Quẻ Biến */
+  nuclearFromChanged?: boolean;
   tiTrigram: TrigramInfo; // Thể quái
   yongTrigram: TrigramInfo; // Dụng quái
   tiYongRelation: string;

@@ -42,23 +42,6 @@ function buildMaiHoaFromValues(
   const mainHexagram = findHexagramByTrigrams(upperNumber, lowerNumber);
   const mainLines: boolean[] = [...lowerTrigram.lines, ...upperTrigram.lines];
 
-  // Quẻ Hỗ: Hạ quái = hào 2,3,4; Thượng quái = hào 3,4,5
-  const nuclearLower = linesToTrigramNumber([
-    mainLines[1],
-    mainLines[2],
-    mainLines[3],
-  ]);
-  const nuclearUpper = linesToTrigramNumber([
-    mainLines[2],
-    mainLines[3],
-    mainLines[4],
-  ]);
-  const nuclearHexagram = findHexagramByTrigrams(nuclearUpper, nuclearLower);
-  const nuclearLines: boolean[] = [
-    ...TRIGRAMS[nuclearLower].lines,
-    ...TRIGRAMS[nuclearUpper].lines,
-  ];
-
   // Quẻ Biến: Đảo hào động
   const changedLines = mainLines.map((val, idx) =>
     idx === movingLine - 1 ? !val : val
@@ -74,6 +57,28 @@ function buildMaiHoaFromValues(
     changedLines[5],
   ]);
   const changedHexagram = findHexagramByTrigrams(changedUpper, changedLower);
+
+  // Quẻ Hỗ: Hạ quái = hào 2,3,4; Thượng quái = hào 3,4,5.
+  // Ngoại lệ kinh điển "Càn Khôn vô hỗ, hỗ kỳ biến quái": nếu quẻ chính là Thuần Càn (1/1) hoặc Thuần Khôn (8/8) thì rút Quẻ Hỗ từ Quẻ Biến.
+  const nuclearFromChanged =
+    (upperNumber === 1 && lowerNumber === 1) ||
+    (upperNumber === 8 && lowerNumber === 8);
+  const nuclearSourceLines = nuclearFromChanged ? changedLines : mainLines;
+  const nuclearLower = linesToTrigramNumber([
+    nuclearSourceLines[1],
+    nuclearSourceLines[2],
+    nuclearSourceLines[3],
+  ]);
+  const nuclearUpper = linesToTrigramNumber([
+    nuclearSourceLines[2],
+    nuclearSourceLines[3],
+    nuclearSourceLines[4],
+  ]);
+  const nuclearHexagram = findHexagramByTrigrams(nuclearUpper, nuclearLower);
+  const nuclearLines: boolean[] = [
+    ...TRIGRAMS[nuclearLower].lines,
+    ...TRIGRAMS[nuclearUpper].lines,
+  ];
 
   // Hào động ở Hạ (1..3) => Hạ là Dụng, Thượng là Thể; ngược lại Thượng là Dụng, Hạ là Thể
   const tiTrigram = movingLine <= 3 ? upperTrigram : lowerTrigram;
@@ -94,6 +99,7 @@ function buildMaiHoaFromValues(
     mainLines,
     nuclearLines,
     changedLines,
+    nuclearFromChanged,
     tiTrigram,
     yongTrigram,
     tiYongRelation: relation,
