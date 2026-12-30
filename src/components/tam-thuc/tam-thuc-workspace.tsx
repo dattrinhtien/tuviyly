@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Compass, Grid3x3, Layers, RotateCcw } from "lucide-react";
 import { TabGuideBox } from "@/components/age/tab-guide-box";
 import { ModuleAiChatPanel } from "@/components/shared/module-ai-chat-panel";
+import { SaveJournalButton } from "@/components/shared/save-journal-button";
 import { DaiLucNhamTab } from "@/components/tam-thuc/dai-luc-nham-tab";
 import { KyMonTab } from "@/components/tam-thuc/ky-mon-tab";
 import { ThaiAtTab } from "@/components/tam-thuc/thai-at-tab";
@@ -127,23 +128,48 @@ export function TamThucWorkspace() {
           })}
         </div>
 
-        <div className="inline-flex rounded-xl border border-primary/25 bg-white/95 p-1 shadow-xs">
-          <Button
-            type="button"
-            size="sm"
-            variant={school === "lac-viet" ? "default" : "ghost"}
-            onClick={() => setSchool("lac-viet")}
-          >
-            Hệ Lạc Việt (NVTA)
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={school === "pho-bien" ? "default" : "ghost"}
-            onClick={() => setSchool("pho-bien")}
-          >
-            Hệ Truyền Thống
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <SaveJournalButton
+            methodId="tam-thuc"
+            methodName={`Tam Thức · ${tab === "ky-mon" ? "Kỳ Môn Độn Giáp" : tab === "dai-luc-nham" ? "Đại Lục Nhâm" : "Thái Ất Thần Số"}`}
+            question={`Lập bàn ${tab === "ky-mon" ? "Kỳ Môn" : tab === "dai-luc-nham" ? "Đại Lục Nhâm" : "Thái Ất"} (${school === "lac-viet" ? "Hệ Lạc Việt" : "Hệ Truyền Thống"})`}
+            solarLabel={`${solarDate} ${solarTime}`}
+            lunarLabel={activePillars ? `Tiết ${activePillars.solarTerm.name} · ${activePillars.dayCan} ${activePillars.dayChi}` : solarDate}
+            resultTitle={
+              tab === "ky-mon" && kyMonResult
+                ? `${kyMonResult.dunType} ${kyMonResult.juNumber} Cục · Trực Sử ${kyMonResult.zhiShiDoor}`
+                : tab === "dai-luc-nham" && daiLucNhamResult
+                  ? `${daiLucNhamResult.patternName} · Nguyệt Tướng ${daiLucNhamResult.monthGeneral}`
+                  : thaiAtResult
+                    ? `Thái Ất Cục ${thaiAtResult.juNumber} · Chủ ${thaiAtResult.chuToan} / Khách ${thaiAtResult.khachToan}`
+                    : "Bàn Tam Thức"
+            }
+            resultSummary={
+              tab === "ky-mon" && kyMonResult
+                ? kyMonResult.summary
+                : tab === "dai-luc-nham" && daiLucNhamResult
+                  ? daiLucNhamResult.summary
+                  : thaiAtResult?.summary ?? ""
+            }
+          />
+          <div className="inline-flex rounded-xl border border-primary/25 bg-white/95 p-1 shadow-xs">
+            <Button
+              type="button"
+              size="sm"
+              variant={school === "lac-viet" ? "default" : "ghost"}
+              onClick={() => setSchool("lac-viet")}
+            >
+              Hệ Lạc Việt (NVTA)
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={school === "pho-bien" ? "default" : "ghost"}
+              onClick={() => setSchool("pho-bien")}
+            >
+              Hệ Truyền Thống
+            </Button>
+          </div>
         </div>
       </div>
 

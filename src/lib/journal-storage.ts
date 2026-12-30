@@ -30,7 +30,11 @@ export function loadJournalEntries(): JournalEntry[] {
 
 export function saveJournalEntries(entries: JournalEntry[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // Ignore localStorage quota errors
+  }
 }
 
 export function addJournalEntry(

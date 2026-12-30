@@ -12,6 +12,7 @@ import {
 import { getRatingBadgeClass } from "@/components/age/pair-detail-card";
 import { TabGuideBox } from "@/components/age/tab-guide-box";
 import { ModuleAiChatPanel } from "@/components/shared/module-ai-chat-panel";
+import { SaveJournalButton } from "@/components/shared/save-journal-button";
 import { YearInput } from "@/components/age/year-input";
 import {
   Badge,
@@ -100,7 +101,19 @@ export function TrachNhatWorkspace() {
           </Button>
         </div>
 
-        <div className="inline-flex rounded-xl border border-primary/25 bg-primary/[0.04] p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {dayResult && (
+            <SaveJournalButton
+              methodId="trach-nhat"
+              methodName={`Trạch Nhật (${school === "lac-viet" ? "Hệ Lạc Việt" : "Hệ Truyền Thống"})`}
+              question={`Xem ngày ${dayResult.eventLabel}`}
+              solarLabel={`${dayResult.solarDate} (${dayResult.weekdayLabel})`}
+              lunarLabel={`ÂL ${dayResult.lunarDay}/${dayResult.lunarMonth}/${dayResult.lunarYear} · ${dayResult.dayCanChi}`}
+              resultTitle={`${dayResult.score}/100 (${dayResult.rating}) · ${dayResult.eventFitTier}`}
+              resultSummary={`Trực ${dayResult.truc.name} · Sao ${dayResult.mansion.name} · Nạp âm ${dayResult.dayNapAmName}${dayResult.taboos.length ? ` · Kỵ: ${dayResult.taboos.join(", ")}` : ""}`}
+            />
+          )}
+          <div className="inline-flex rounded-xl border border-primary/25 bg-primary/[0.04] p-1">
           <Button
             type="button"
             size="sm"
@@ -117,6 +130,7 @@ export function TrachNhatWorkspace() {
           >
             Hệ Truyền Thống
           </Button>
+        </div>
         </div>
       </div>
 

@@ -19,6 +19,64 @@ const MODELS_TO_TRY = [
   "gemini-flash-latest",
 ];
 
+// Giới hạn hạn mức hỏi AI (giữ an toàn trong gói miễn phí Gemini Free Tier)
+const MINUTE_WINDOW_MS = 60_000;
+const DAY_WINDOW_MS = 24 * 60 * 60_000;
+const MAX_PER_MINUTE_PER_IP = Number(process.env.AI_RATE_LIMIT_PER_MINUTE) || 6;
+const MAX_PER_DAY_PER_IP = Number(process.env.AI_RATE_LIMIT_PER_DAY_IP) || 25;
+const MAX_GLOBAL_PER_DAY = Number(process.env.AI_DAILY_GLOBAL_LIMIT) || 200;
+
+const ipMinuteBuckets = new Map<string, number[]>();
+const ipDayBuckets = new Map<string, number[]>();
+let globalDayTimestamps: number[] = [];
+
+function getClientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim() || "unknown";
+  return req.headers.get("x-real-ip") || "unknown";
+}
+
+function checkAiQuota(ip: string): { allowed: boolean; retryAfter: number; reason?: string } {
+  const now = Date.now();
+
+  globalDayTimestamps = globalDayTimestamps.filter((t) => now - t < DAY_WINDOW_MS);
+  if (globalDayTimestamps.length >= MAX_GLOBAL_PER_DAY) {
+    return {
+      allowed: false,
+      retryAfter: 3600,
+      reason: `Hệ thống đã đạt hạn mức hỏi AI miễn phí trong ngày (${MAX_GLOBAL_PER_DAY} lượt/ngày). Vui lòng quay lại vào ngày mai.`,
+    };
+  }
+
+  const minList = (ipMinuteBuckets.get(ip) ?? []).filter((t) => now - t < MINUTE_WINDOW_MS);
+  if (minList.length >= MAX_PER_MINUTE_PER_IP) {
+    const retryAfter = Math.max(1, Math.ceil((MINUTE_WINDOW_MS - (now - minList[0])) / 1000));
+    ipMinuteBuckets.set(ip, minList);
+    return {
+      allowed: false,
+      retryAfter,
+      reason: `Bạn đang hỏi quá nhanh (tối đa ${MAX_PER_MINUTE_PER_IP} câu/phút). Vui lòng chờ ${retryAfter} giây.`,
+    };
+  }
+
+  const dayList = (ipDayBuckets.get(ip) ?? []).filter((t) => now - t < DAY_WINDOW_MS);
+  if (dayList.length >= MAX_PER_DAY_PER_IP) {
+    ipDayBuckets.set(ip, dayList);
+    return {
+      allowed: false,
+      retryAfter: 3600,
+      reason: `Bạn đã dùng hết hạn mức miễn phí hôm nay (${MAX_PER_DAY_PER_IP} câu/ngày). Vui lòng thử lại vào ngày mai.`,
+    };
+  }
+
+  minList.push(now);
+  dayList.push(now);
+  globalDayTimestamps.push(now);
+  ipMinuteBuckets.set(ip, minList);
+  ipDayBuckets.set(ip, dayList);
+  return { allowed: true, retryAfter: 0 };
+}
+
 function buildPrompt(body: AskModuleBody, question: string): string {
   const historyLines = (body.history ?? []).slice(-8).map((msg) => {
     const label = msg.role === "user" ? "Người dùng hỏi" : "Chuyên gia AI đáp";
@@ -99,6 +157,14 @@ function createSseTextStream(upstream: ReadableStream<Uint8Array>): ReadableStre
 
 export async function POST(req: Request) {
   try {
+    const quota = checkAiQuota(getClientIp(req));
+    if (!quota.allowed) {
+      return Response.json(
+        { success: false, error: quota.reason },
+        { status: 429, headers: { "Retry-After": String(quota.retryAfter) } }
+      );
+    }
+
     const body = (await req.json()) as AskModuleBody;
     const question = (body.question || "").trim();
     if (!question) {
@@ -143,7 +209,7 @@ export async function POST(req: Request) {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           generationConfig: {
             temperature: 0.35,
-            maxOutputTokens: 4096,
+            maxOutputTokens: 2048,
           },
         }),
       });

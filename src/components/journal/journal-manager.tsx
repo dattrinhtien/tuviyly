@@ -10,11 +10,20 @@ import {
   updateJournalNote,
 } from "@/lib/journal-storage";
 import { DIVINATION_METHODS } from "@/lib/methods/registry";
-import type { DivinationMethodId, JournalEntry } from "@/types/divination";
+import type { JournalEntry, JournalModuleId } from "@/types/divination";
+
+const EXTRA_MODULE_FILTERS: Array<{ id: JournalModuleId; name: string }> = [
+  { id: "tu-vi", name: "Tử Vi Y Lý" },
+  { id: "trach-nhat", name: "Trạch Nhật (Xem Ngày)" },
+  { id: "tam-thuc", name: "Tam Thức (Kỳ Môn · Lục Nhâm · Thái Ất)" },
+  { id: "luan-tuoi", name: "Luận Tuổi & SCLV" },
+  { id: "day-so", name: "Phân Tích Dãy Số" },
+  { id: "phuong-tay", name: "Phương Tây (Thần Số & Chiêm Tinh)" },
+];
 
 export function JournalManager() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
-  const [methodFilter, setMethodFilter] = useState<"all" | DivinationMethodId>(
+  const [methodFilter, setMethodFilter] = useState<"all" | JournalModuleId>(
     "all"
   );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -110,11 +119,16 @@ export function JournalManager() {
           aria-label="Lọc theo phương pháp"
           value={methodFilter}
           onChange={(e) =>
-            setMethodFilter(e.target.value as "all" | DivinationMethodId)
+            setMethodFilter(e.target.value as "all" | JournalModuleId)
           }
           className="h-9 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
         >
-          <option value="all">Tất cả phương pháp ({entries.length})</option>
+          <option value="all">Tất cả phân hệ &amp; phương pháp ({entries.length})</option>
+          {EXTRA_MODULE_FILTERS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
           {DIVINATION_METHODS.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -126,8 +140,8 @@ export function JournalManager() {
       {filtered.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            Chưa có bản ghi nào trong nhật ký. Hãy lập quẻ ở trang chính và nhấn{" "}
-            <strong>Lưu quẻ vào Nhật ký</strong>.
+            Chưa có bản ghi nào trong nhật ký. Hãy sử dụng bất kỳ bộ môn nào (Tử Vi, Trạch Nhật, Lập Quẻ, Tam Thức, Luận Tuổi, Dãy Số, Phương Tây) và nhấn{" "}
+            <strong>Lưu vào Nhật ký</strong>.
           </CardContent>
         </Card>
       ) : (

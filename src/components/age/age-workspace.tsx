@@ -7,6 +7,7 @@ import { FamilyTab } from "@/components/age/family-tab";
 import { MarriageTab } from "@/components/age/marriage-tab";
 import { SclvTab } from "@/components/age/sclv-tab";
 import { ModuleAiChatPanel } from "@/components/shared/module-ai-chat-panel";
+import { SaveJournalButton } from "@/components/shared/save-journal-button";
 import { Button } from "@/components/ui/primitives";
 import {
   DEFAULT_FAMILY_PROFILE,
@@ -73,31 +74,43 @@ export function AgeWorkspace() {
 
   return (
     <div className="space-y-6">
-      {/* Thanh 4 Tab chuẩn Mobile-First */}
-      <div className="overflow-x-auto pb-1">
-        <div className="inline-flex min-w-full gap-1.5 rounded-xl border border-border bg-card p-1.5 sm:grid sm:grid-cols-4">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors sm:text-sm cursor-pointer",
-                  active
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="hidden md:inline">{tab.label}</span>
-                <span className="md:hidden">{tab.shortLabel}</span>
-              </button>
-            );
-          })}
+      {/* Thanh 4 Tab chuẩn Mobile-First + nút Lưu Nhật Ký */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex-1 overflow-x-auto pb-1">
+          <div className="inline-flex min-w-full gap-1.5 rounded-xl border border-border bg-card p-1.5 sm:grid sm:grid-cols-4">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors sm:text-sm cursor-pointer",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="hidden md:inline">{tab.label}</span>
+                  <span className="md:hidden">{tab.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
+        <SaveJournalButton
+          methodId="luan-tuoi"
+          methodName={`Luận Tuổi & SCLV (${school === "lac-viet" ? "Hệ Lạc Việt" : "Hệ Phổ Biến"})`}
+          question={`Hồ sơ gia đình: Chồng ${profile.husbandYear} · Vợ ${profile.wifeYear}`}
+          solarLabel={new Date().toISOString().slice(0, 10)}
+          lunarLabel={`Tab: ${activeTab}`}
+          resultTitle={`Chồng ${profile.husbandYear} – Vợ ${profile.wifeYear}${profile.children.length ? ` (${profile.children.length} con)` : ""}`}
+          resultSummary={`Lưu mốc đối chiếu tương tác gia đình / chọn năm sinh con / SCLV theo ${school === "lac-viet" ? "Hệ Lạc Việt" : "Hệ Phổ Biến"}.`}
+          className="shrink-0"
+        />
       </div>
 
       {/* Chọn Hệ Phái cho Luận Tuổi (Tab 1–3) */}

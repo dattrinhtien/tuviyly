@@ -8,6 +8,7 @@ import { YearInput } from "@/components/age/year-input";
 import { NumberDetailLayers } from "@/components/number/number-detail-layers";
 import { ScoreCharts } from "@/components/number/score-charts";
 import { ModuleAiChatPanel } from "@/components/shared/module-ai-chat-panel";
+import { SaveJournalButton } from "@/components/shared/save-journal-button";
 import {
   Badge,
   Button,
@@ -107,23 +108,36 @@ export function NumberWorkspace() {
           </Button>
         </div>
 
-        <div className="inline-flex rounded-xl border border-primary/25 bg-primary/[0.04] p-1">
-          <Button
-            type="button"
-            size="sm"
-            variant={school === "lac-viet" ? "default" : "ghost"}
-            onClick={() => setSchool("lac-viet")}
-          >
-            Hệ Lạc Việt (NVTA)
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={school === "pho-bien" ? "default" : "ghost"}
-            onClick={() => setSchool("pho-bien")}
-          >
-            Hệ Phổ Biến (Truyền Thống)
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {singleResult && (
+            <SaveJournalButton
+              methodId="day-so"
+              methodName={`Phân Tích Dãy Số (${school === "lac-viet" ? "Hệ Lạc Việt" : "Hệ Truyền Thống"})`}
+              question={`Chấm điểm ${category}: ${singleResult.rawInput}`}
+              solarLabel={new Date().toISOString().slice(0, 10)}
+              lunarLabel={singleResult.ownerProfile ? `Chủ nhân: ${singleResult.ownerProfile.canChi}` : "Không đối chiếu tuổi"}
+              resultTitle={`${singleResult.rawInput} · ${singleResult.totalScore}/100 (${singleResult.rating})`}
+              resultSummary={`Mai Hoa ${singleResult.layer1MaiHoa.score} · Độn Toán ${singleResult.layer2DonToan.score} (${singleResult.layer2DonToan.fullName}) · Bát Cực ${singleResult.layer3BatCuc.score} · Hà Đồ ${singleResult.layer4YinYangHaDo.score}`}
+            />
+          )}
+          <div className="inline-flex rounded-xl border border-primary/25 bg-primary/[0.04] p-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={school === "lac-viet" ? "default" : "ghost"}
+              onClick={() => setSchool("lac-viet")}
+            >
+              Hệ Lạc Việt (NVTA)
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={school === "pho-bien" ? "default" : "ghost"}
+              onClick={() => setSchool("pho-bien")}
+            >
+              Hệ Phổ Biến (Truyền Thống)
+            </Button>
+          </div>
         </div>
       </div>
 

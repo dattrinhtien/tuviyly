@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { EasternSubnav } from '@/components/layout/eastern-subnav';
 import { TabGuideBox } from '@/components/age/tab-guide-box';
+import { SaveJournalButton } from '@/components/shared/save-journal-button';
 import { VIETNAM_LOCATIONS } from '../lib/locations';
 import type {
   ChartVariant,
@@ -391,6 +392,18 @@ export default function Home() {
             Hệ thống lập lá số Song hệ (Tử Vi Đẩu Số · Tử Vi Lạc Việt) tích hợp AI luận giải Vận Mệnh, Công Danh &amp; Chẩn Đoán Thể Chất, Tạng Phủ Đông Y.
           </p>
         </div>
+        {activeChart && (
+          <SaveJournalButton
+            methodId="tu-vi"
+            methodName={`Tử Vi Y Lý (${activeChart.thien_ban.school === 'lac_viet' ? 'Hệ Lạc Việt' : 'Hệ Truyền Thống'})`}
+            question={`Lá số ${activeChart.thien_ban.ten} (${activeChart.thien_ban.gioi_tinh === 'nam' ? 'Nam' : 'Nữ'})`}
+            solarLabel={`${activeChart.thien_ban.ngay_sinh} · Giờ ${activeChart.thien_ban.gio_am}`}
+            lunarLabel={`${activeChart.thien_ban.nam_am} · Tháng ${activeChart.thien_ban.thang_am}`}
+            resultTitle={`${activeChart.thien_ban.ban_menh} · ${activeChart.thien_ban.cuc}`}
+            resultSummary={`${activeChart.thien_ban.sinh_khac} · ${activeChart.thien_ban.cung_than} · Chủ Mệnh: ${activeChart.thien_ban.menh_chu}`}
+            className="print:hidden shrink-0"
+          />
+        )}
       </div>
 
       <TabGuideBox

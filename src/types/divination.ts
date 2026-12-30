@@ -141,10 +141,19 @@ export interface DivinationMethodMeta {
   usesTimeInput: boolean;
 }
 
+export type JournalModuleId =
+  | DivinationMethodId
+  | "tu-vi"
+  | "trach-nhat"
+  | "tam-thuc"
+  | "luan-tuoi"
+  | "day-so"
+  | "phuong-tay";
+
 export interface JournalEntry {
   id: string;
   createdAt: string;
-  methodId: DivinationMethodId;
+  methodId: JournalModuleId;
   methodName: string;
   question: string;
   externalOmen?: string;
