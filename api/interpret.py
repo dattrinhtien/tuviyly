@@ -13,13 +13,6 @@ from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-# Try importing google.generativeai, but fallback to requests if not available
-try:
-    import google.generativeai as genai
-    HAS_GENAI_SDK = True
-except ImportError:
-    HAS_GENAI_SDK = False
-
 # Load environment variables from .env and .env.local
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(CURRENT_DIR)
