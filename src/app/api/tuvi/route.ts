@@ -1,11 +1,11 @@
-export const maxDuration = 120;
+import { fetchBackendWithRetry } from "@/lib/backend-proxy";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const backendRes = await fetch(`${BACKEND_URL}/api/tuvi`, {
+    const backendRes = await fetchBackendWithRetry("/api/tuvi", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

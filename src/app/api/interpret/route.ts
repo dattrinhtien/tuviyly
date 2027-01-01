@@ -1,6 +1,6 @@
-export const maxDuration = 120;
+import { fetchBackendWithRetry } from "@/lib/backend-proxy";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   try {
@@ -14,11 +14,8 @@ export async function POST(req: Request) {
       headers["X-Forwarded-For"] = xff;
     }
 
-    const endpoint = wantStream
-      ? `${BACKEND_URL}/api/interpret/stream`
-      : `${BACKEND_URL}/api/interpret`;
-
-    const backendRes = await fetch(endpoint, {
+    const path = wantStream ? "/api/interpret/stream" : "/api/interpret";
+    const backendRes = await fetchBackendWithRetry(path, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
